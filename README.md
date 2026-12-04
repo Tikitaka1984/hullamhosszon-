@@ -1,14 +1,22 @@
 # Egy hullámhosszon!
 
-Két változat található a tárolóban:
+Két változat található a tárolóban, mindkettő ugyanazon a címen érhető el:
 
-| Változat | Hely | Állapot |
-|---|---|---|
-| **Tantermi (egy eszköz, papíralapú válaszok)** | `public/index.html` (forrás: `tanterem/`, `demo/engine.js`, `web/`) | Üzemel, statikus oldal, adatbázis nélkül |
-| **Telefonos (szobakód, diákok saját telefonon)** | `web/`, `supabase/` | Fejlesztés alatt, Supabase-adatbázist igényel, még nincs telepítve |
+| Változat | Cím | Forrás | Megjegyzés |
+|---|---|---|---|
+| **Tantermi** (egy eszköz, papíralapú válaszok) | `/` | `tanterem/`, `demo/engine.js`, `web/questions.js` | Statikus oldal, adatbázis nélkül |
+| **Telefonos** (szobakód, a diákok saját telefonon játszanak) | `/telefon/` | `web/`, `supabase/setup.sql` | Supabase-adatbázist használ |
 
-A tantermi oldal újjáépítése: `python3 tanterem/build.py` (az eredmény: `tanterem/egy-hullamhosszon-tantermi.html`, amelyet a `public/index.html` helyére kell másolni).
-Az oldal indexelését a `vercel.json` tiltja.
+A közzétett oldalak előállítása a forrásból (a Vercel nem fordít, a `public/` mappát szolgálja ki):
+
+```
+python3 tanterem/build.py     # a tantermi oldal újjáépítése
+python3 tools/publish.py      # public/index.html és public/telefon/ frissítése
+```
+
+Az oldalak indexelését a `vercel.json` tiltja.
+
+**Adatbázis:** a telefonos változat a DöntőPont szavazórendszer Supabase-projektjében fut, saját `hh` sémában és `eh_*` függvényekkel; a DöntőPont táblái érintetlenek. A tanári jelmondatot a projekt tulajdonosa állítja be az SQL Editorban (lásd lent), a titkos kulcs soha nem kerülhet a tárolóba. A `web/config.js` csak a nyilvános adatokat tartalmazza.
 
 Saját névvel és grafikával készült, a Csordaszellem (Herd Mentality) társasjáték ötlete alapján. A játék és a kiadó nem kapcsolódik hozzá; jogi egyeztetés nem történt.
 

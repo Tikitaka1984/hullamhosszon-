@@ -459,3 +459,9 @@ begin
     execute format('grant execute on function %s to anon, authenticated', f.sig);
   end loop;
 end $$;
+
+-- Védelem Supabase-en: az anon és authenticated szerepkör közvetlenül se érje el az hh sémát.
+revoke all on schema hh from anon, authenticated;
+revoke all on all tables in schema hh from anon, authenticated;
+revoke all on all sequences in schema hh from anon, authenticated;
+revoke execute on all functions in schema hh from anon, authenticated;
