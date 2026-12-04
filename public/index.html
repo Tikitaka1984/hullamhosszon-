@@ -1,0 +1,977 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Egy hullámhosszon! – tantermi játék</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;600;700;800&amp;display=swap">
+<style>
+:root{--bg:#ffd84d;--ink:#17120f;--purple:#5b32a8;--lilac:#d9caf5;--green:#1f6b4a;--muted:#4a4039}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 17px/1.45 'Bricolage Grotesque',system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:760px;margin:0 auto;padding:16px 14px 48px}
+body.wide main{max-width:1500px;padding:3vh 4vw}
+h1{font-size:2.3rem;font-weight:800;line-height:1.1;margin:.3em 0 .1em;text-align:center}
+h2{font-size:1.3rem;font-weight:800;margin:.2em 0 .6em}
+.wave{display:block;width:100%;max-width:280px;height:32px;margin:4px auto;color:var(--ink)}
+.sub{text-align:center;font-weight:600;margin-top:0}
+.card{background:#fff;color:var(--ink);border:3px solid var(--ink);border-radius:20px;box-shadow:0 5px 0 var(--ink);padding:18px;margin:16px 0 20px}
+.center{text-align:center}
+.who{display:flex;justify-content:space-between;align-items:center;gap:12px;font-size:1.1rem;overflow-wrap:anywhere}
+.pill{background:#fff;border:2px solid var(--ink);border-radius:999px;padding:6px 16px;font-weight:700;white-space:nowrap}
+label{display:block;font-weight:700;margin:12px 0 4px}
+input[type=text],input[type=password],input[type=number],select,textarea{width:100%;padding:12px 14px;font:inherit;border:2px solid var(--ink);border-radius:14px;background:#fff;color:var(--ink)}
+textarea{resize:vertical;min-height:150px}
+#ans{border-width:3px;font-size:1.3rem;font-weight:700;min-height:62px}
+button{font:inherit;font-weight:800;min-height:50px;padding:10px 18px;border:3px solid var(--ink);border-radius:16px;background:var(--purple);color:#fff;box-shadow:0 4px 0 var(--ink);cursor:pointer}
+button:active:not(:disabled){transform:translateY(4px);box-shadow:none}
+button.secondary{background:#fff;color:var(--ink);border-width:2px;box-shadow:none}
+button.small{min-height:44px;padding:6px 12px;font-size:.92rem;border-radius:12px}
+button.big{width:100%;min-height:64px;font-size:1.3rem}
+button:disabled{background:#ebe6dc;color:#6a6057;border-color:#8a8076;box-shadow:none;cursor:default}
+button:focus-visible,textarea:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid #0b57d0;outline-offset:3px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:14px}
+.question{font-size:1.7rem;font-weight:800;line-height:1.2;text-align:center;margin:10px 0 14px;overflow-wrap:anywhere}
+.timer{font-size:2.4rem;font-weight:800;text-align:center;font-variant-numeric:tabular-nums;margin:10px 0}
+.timer span{display:inline-block;background:#fff;border:3px solid var(--ink);border-radius:999px;box-shadow:0 4px 0 var(--ink);padding:0 24px}
+.code{font-size:3rem;font-weight:800;letter-spacing:.14em;text-align:center}
+.chips{display:flex;flex-wrap:wrap;gap:8px;padding:0;margin:8px 0;list-style:none;justify-content:center}
+.chips li{background:var(--lilac);border:2px solid var(--ink);border-radius:999px;padding:4px 14px;font-weight:700}
+.group{border:2px solid var(--ink);border-radius:14px;padding:4px 12px;margin:8px 0;background:#fff}
+.group header{display:flex;gap:12px;align-items:center;font-weight:800;min-height:50px}
+.group input{flex:none;width:24px;height:24px;accent-color:var(--purple)}
+.group .forms{flex:1;min-width:0;overflow-wrap:anywhere}
+.group .forms.off{text-decoration:line-through;color:var(--muted)}
+.group .num{white-space:nowrap}
+.group .toggle{flex:none;width:44px;padding:0;font-size:1.2rem}
+.detail{padding-bottom:4px}
+.answer{display:flex;gap:8px;align-items:center;flex-wrap:wrap;border-top:2px solid #e8e1d5;padding:6px 0}
+.answer .txt{flex:1;min-width:130px;overflow-wrap:anywhere}
+.answer.off .txt{text-decoration:line-through;color:var(--muted)}
+.hint{display:inline-block;font-size:.82rem;font-weight:700;background:var(--bg);border:1px solid var(--ink);border-radius:8px;padding:0 8px;margin-left:8px}
+.hint.hidden-count{background:#ebe6dc}
+.actions{position:sticky;bottom:0;z-index:2;display:flex;flex-wrap:wrap;gap:10px;background:#fff;border-top:3px solid var(--ink);margin:14px -18px 0;padding:12px 18px 14px}
+.actions button{flex:1 1 220px}
+.bar{position:relative;display:flex;justify-content:space-between;align-items:center;gap:12px;background:#fff;border:3px solid var(--ink);border-radius:16px;padding:12px 18px;margin:10px 0;font-weight:800;overflow:hidden}
+.bar .fill{position:absolute;left:0;top:0;bottom:0;background:var(--lilac)}
+.bar .lbl,.bar .num{position:relative}
+.bar .lbl{min-width:0;overflow-wrap:anywhere}
+.bar .num{white-space:nowrap}
+.bar.point{color:#fff;box-shadow:0 5px 0 var(--ink);min-height:68px;font-size:1.12em;margin-bottom:16px}
+.bar.point .fill{background:var(--purple)}
+table{width:100%;border-collapse:collapse}
+td:nth-child(n+2){width:1%;white-space:nowrap}
+td,th{padding:6px;border-bottom:2px solid #e8e1d5;text-align:left;overflow-wrap:anywhere}
+.good{background:var(--green);color:#fff;border:3px solid var(--ink);border-radius:14px;padding:12px;font-weight:800;text-align:center;overflow-wrap:anywhere}
+.note{font-size:.94rem;color:var(--muted)}
+a{color:inherit}
+.sheep{display:block;margin:0 auto;width:110px}
+.sheep.hop{animation:hop 1.2s ease 1}
+@keyframes hop{0%,100%{transform:translateY(0)}30%{transform:translateY(-22px) rotate(-6deg)}60%{transform:translateY(0)}78%{transform:translateY(-10px) rotate(5deg)}}
+@media (prefers-reduced-motion:reduce){.sheep.hop{animation:none}button:active:not(:disabled){transform:none}}
+#toast{position:fixed;z-index:8;left:12px;right:12px;bottom:12px;max-width:600px;margin:auto;background:#fff;color:#8a1c1c;border:3px solid #8a1c1c;border-radius:14px;padding:12px;font-weight:700;text-align:center}
+body.wide h1{font-size:clamp(2.3rem,4vw,4rem)}
+body.wide .question{font-size:3.2vw}
+body.wide .code{font-size:6vw}
+body.wide .card{font-size:1.5rem}
+body.wide .qr svg{width:min(34vh,320px);height:auto}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:0 18px;align-items:start}
+@media (max-width:700px){.cols{grid-template-columns:1fr}}
+.qr{display:flex;justify-content:center}
+.qr svg{width:220px;height:220px;background:#fff}
+
+main{max-width:1100px}
+.question{font-size:clamp(1.7rem,3.4vw,3rem)}
+.timer{font-size:clamp(2.4rem,5vw,4rem)}
+.card ol{margin:0;padding-left:1.3em}
+.row.mid{justify-content:center}
+.row.end{justify-content:flex-end}
+.entry{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:0 16px}
+.entry>div{border-radius:14px;padding:0 4px 4px}
+.entry>div.sel{background:var(--lilac)}
+.entry input{scroll-margin-bottom:170px}
+.quick{position:sticky;bottom:0;z-index:2;background:#fff;border-top:3px solid var(--ink);margin:14px -18px 0;padding:6px 18px 10px;max-height:150px;overflow:auto}
+.quick p{margin:0 0 6px}
+.chiprow{display:flex;flex-wrap:wrap;gap:8px}
+.chiprow button{min-height:40px;overflow-wrap:anywhere}
+.scores{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:0 24px;align-items:start}
+.winner{font-size:clamp(1.6rem,3vw,2.6rem)}
+.sheep-note{font-size:1.2rem}
+#ask{position:fixed;inset:0;z-index:10;background:rgba(23,18,15,.75);display:flex;align-items:center;justify-content:center;padding:20px}
+#ask[hidden]{display:none}
+#ask .card{max-width:420px}
+</style>
+</head>
+<body>
+<main id="app" aria-live="polite"></main>
+<div id="toast" role="alert" hidden></div>
+<div id="ask" role="dialog" aria-modal="true" aria-labelledby="ask-text" hidden><div class="card"><p id="ask-text"></p><div class="row"><button type="button" id="ask-yes">Igen</button><button type="button" class="secondary" id="ask-no">Mégse</button></div></div></div>
+<script>
+/* Demó-motor: a supabase/setup.sql szabályainak memóriában futó másolata. Nincs hálózat, nincs tárolás. */
+function createEngine(now = () => Date.now()) {
+  const rooms = [];
+  let seq = 0;
+  const fail = (m) => { throw new Error(m); };
+  const uid = () => 'id' + (++seq) + '-' + Math.random().toString(36).slice(2, 8);
+  const clean = (s) => String(s == null ? '' : s).normalize('NFC').replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim();
+  const len = (s) => [...s].length;
+  const active = (r) => r.players.filter(p => p.active);
+  const phaseOf = (r) => r.phase === 'answering' && now() > r.deadline + 1000 ? 'review' : r.phase;
+  const hostRoom = (t) => rooms.find(r => r.host === t) || fail('NINCS_SZOBA');
+  const find = (t) => {
+    for (const r of rooms) { const p = r.players.find(x => x.token === t); if (p) return [r, p]; }
+    return [null, null];
+  };
+  const current = (r) => r.answers.filter(a => a.round === r.round && r.players.some(p => p.id === a.player && p.active));
+  const winnerNames = (r) => r.players.filter(p => r.winners.includes(p.id)).map(p => p.nickname).sort();
+  const remaining = (r) => Math.max(0, Math.ceil((r.deadline - now()) / 1000)) || 0;
+  const groupBy = (list) => { const m = new Map(); for (const a of list) { if (!m.has(a.group)) m.set(a.group, []); m.get(a.group).push(a); } return m; };
+  // leggyakoribb írásmód; a Map beszúrási sorrendje miatt egyenlőségnél a korábban beérkezett
+  const commonBody = (list) => { const m = new Map(); for (const a of list) m.set(a.body, (m.get(a.body) || 0) + 1); return [...m].reduce((best, x) => x[1] > best[1] ? x : best)[0]; };
+  const publicGroups = (r) => [...groupBy(current(r).filter(a => !a.hidden).sort((a, b) => a.id - b.id)).values()]
+    .map(l => ({ label: commonBody(l), count: l.length, point: l.some(a => a.awarded) }))
+    .sort((a, b) => b.count - a.count || a.label.localeCompare(b.label, 'hu'));
+  const similar = (s) => s.replace(/[áéíóöőúüű]/g, c => 'aeiooouuu'['áéíóöőúüű'.indexOf(c)]).replace(/[^a-z0-9]/g, '');
+  const moderable = (r, round) => { if (r.round !== round || phaseOf(r) !== 'review') fail('Most nem moderálható.'); };
+  const showGroups = (r, ph) => (ph === 'result' || ph === 'finished') && r.result && r.result.status !== 'skipped' ? publicGroups(r) : [];
+
+  const api = {
+    eh_create_room({ p_mode, p_seconds }) {
+      const abc = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+      const r = { code: Array.from({ length: 6 }, () => abc[Math.floor(Math.random() * 32)]).join(''), host: uid(), display: uid(),
+        phase: 'lobby', mode: p_mode, seconds: p_seconds, round: 0, valid: 0, question: null, used: [], deadline: 0,
+        sheep: null, result: null, winners: [], endReason: null, players: [], answers: [] };
+      rooms.push(r);
+      return { code: r.code, host_token: r.host, display_token: r.display };
+    },
+    eh_host_state({ p_token }) {
+      const r = hostRoom(p_token), ph = phaseOf(r);
+      return { code: r.code, display_token: r.display, phase: ph, mode: r.mode, round: r.round, valid_rounds: r.valid,
+        question: r.question, used: r.used, result: r.result, end_reason: r.endReason, remaining: remaining(r), winners: winnerNames(r),
+        players: active(r).sort((a, b) => b.score - a.score || a.seq - b.seq).map(p => ({ id: p.id, nickname: p.nickname, score: p.score,
+          sheep: p.id === r.sheep, answered: r.answers.some(a => a.player === p.id && a.round === r.round) })),
+        answers: ph === 'review' ? current(r).sort((a, b) => a.group - b.group || a.id - b.id).map(a => ({ id: a.id, group: a.group,
+          text: a.body, hidden: a.hidden, nickname: r.players.find(p => p.id === a.player).nickname, similar: similar(a.norm) })) : [],
+        groups: showGroups(r, ph) };
+    },
+    eh_host_next({ p_token, p_round, p_qid, p_question }) {
+      const r = hostRoom(p_token), q = clean(p_question);
+      if (r.round !== p_round || !['lobby', 'result'].includes(r.phase)) return;
+      if (active(r).length < 4) fail('Legalább 4 játékos szükséges.');
+      if (r.used.includes(p_qid)) fail('Ez a kérdés már szerepelt.');
+      if (len(q) < 3 || len(q) > 200) fail('Hibás kérdésszöveg.');
+      Object.assign(r, { phase: 'answering', round: r.round + 1, question: q, result: null, deadline: now() + r.seconds * 1000 });
+      r.used.push(p_qid);
+    },
+    eh_host_close({ p_token, p_round }) { const r = hostRoom(p_token); if (r.round === p_round && r.phase === 'answering') r.phase = 'review'; },
+    eh_host_skip({ p_token, p_round }) {
+      const r = hostRoom(p_token);
+      if (r.round === p_round && ['answering', 'review'].includes(r.phase)) { r.phase = 'result'; r.result = { status: 'skipped' }; }
+    },
+    eh_host_merge({ p_token, p_round, p_groups }) {
+      const r = hostRoom(p_token); moderable(r, p_round);
+      const min = Math.min(...p_groups);
+      for (const a of r.answers) if (a.round === p_round && p_groups.includes(a.group)) a.group = min;
+      r.phase = 'review';
+    },
+    eh_host_split({ p_token, p_round, p_answer }) {
+      const r = hostRoom(p_token); moderable(r, p_round);
+      const list = r.answers.filter(a => a.round === p_round);
+      const g = Math.max(...list.map(a => Math.max(a.group, a.id))) + 1;
+      for (const a of list) if (a.id === p_answer) a.group = g;
+      r.phase = 'review';
+    },
+    eh_host_hide({ p_token, p_round, p_answer, p_hidden }) {
+      const r = hostRoom(p_token); moderable(r, p_round);
+      for (const a of r.answers) if (a.round === p_round && a.id === p_answer) a.hidden = p_hidden;
+      r.phase = 'review';
+    },
+    eh_host_approve({ p_token, p_round }) {
+      const r = hostRoom(p_token);
+      if (r.round !== p_round || phaseOf(r) !== 'review') return;
+      let sheep = r.sheep, valid = r.valid, moved = false, done = false, winners = [];
+      const groups = [...groupBy(current(r).filter(a => !a.hidden)).values()];
+      const count = groups.reduce((n, l) => n + l.length, 0);
+      if (count >= 4) {
+        valid++;
+        const max = Math.max(...groups.map(l => l.length));
+        const top = groups.filter(l => l.length === max);
+        if (top.length === 1 && max >= 2) for (const a of top[0]) { a.awarded = true; r.players.find(p => p.id === a.player).score++; }
+        const singles = groups.filter(l => l.length === 1);
+        if (singles.length === 1) { const n = singles[0][0].player; moved = n !== sheep; sheep = n; }
+        const eligible = (min) => active(r).filter(p => p.id !== sheep && p.score >= min);
+        const best = (list) => { const m = Math.max(...list.map(p => p.score)); return list.filter(p => p.score === m).map(p => p.id); };
+        if (r.mode === 'classic') {
+          const c = eligible(8);
+          if (c.length) { const w = best(c); if (w.length === 1) { winners = w; done = true; } }
+        } else if (valid >= (r.mode === 'r5' ? 5 : 10)) {
+          done = true; const c = eligible(1); winners = c.length ? best(c) : [];
+        }
+      }
+      Object.assign(r, { phase: done ? 'finished' : 'result', endReason: done ? 'rules' : null, valid, sheep, winners,
+        result: { status: count >= 4 ? 'scored' : 'invalid', sheep_moved: moved } });
+    },
+    eh_host_kick({ p_token, p_player }) {
+      const r = hostRoom(p_token);
+      for (const p of r.players) if (p.id === p_player) p.active = false;
+      if (r.sheep === p_player) r.sheep = null;
+    },
+    eh_host_end({ p_token }) {
+      const r = hostRoom(p_token);
+      if (r.phase === 'finished') return;
+      r.result = r.phase === 'result' && r.result ? r.result : { status: 'skipped' };
+      Object.assign(r, { phase: 'finished', endReason: 'stopped', winners: [] });
+    },
+    eh_host_delete({ p_token }) { rooms.splice(rooms.indexOf(hostRoom(p_token)), 1); },
+    eh_join({ p_code, p_nickname }) {
+      const r = rooms.find(x => x.code === String(p_code).trim().toUpperCase()), n = clean(p_nickname);
+      if (!r || r.phase === 'finished') fail('Nincs ilyen nyitott szoba.');
+      if (len(n) < 2 || len(n) > 20) fail('A becenév 2–20 karakter legyen.');
+      if (active(r).length >= 40) fail('A szoba megtelt (40 játékos).');
+      if (r.players.length >= 200) fail('Túl sok csatlakozási kísérlet ebben a szobában.');
+      if (active(r).some(p => p.nickname.toLowerCase() === n.toLowerCase())) fail('Ez a becenév már foglalt.');
+      const p = { id: uid(), token: uid(), nickname: n, score: 0, active: true, seq: ++seq };
+      r.players.push(p);
+      return { token: p.token };
+    },
+    eh_submit({ p_token, p_round, p_text }) {
+      const [r, p] = find(p_token), b = clean(p_text);
+      if (!p || !p.active) fail('NINCS_JATEKOS');
+      if (r.round !== p_round || phaseOf(r) !== 'answering') fail('A válaszadás már lezárult.');
+      if (len(b) < 1 || len(b) > 80) fail('A válasz 1–80 karakter legyen.');
+      if (r.answers.some(a => a.round === p_round && a.player === p.id)) fail('Ebben a körben már válaszolt.');
+      const norm = b.toLowerCase(), same = r.answers.find(a => a.round === p_round && a.norm === norm), id = ++seq;
+      r.answers.push({ id, round: p_round, player: p.id, body: b, norm, group: same ? same.group : id, hidden: false, awarded: false });
+    },
+    eh_player_state({ p_token }) {
+      const [r, p] = find(p_token);
+      if (!p || !p.active) fail('NINCS_JATEKOS');
+      const ph = phaseOf(r), a = r.answers.find(x => x.round === r.round && x.player === p.id);
+      let mine = null;
+      if ((ph === 'result' || ph === 'finished') && a && r.result && r.result.status !== 'skipped') {
+        mine = a.hidden ? { hidden: true } : { hidden: false, count: current(r).filter(x => x.group === a.group && !x.hidden).length, point: a.awarded };
+      }
+      return { nickname: p.nickname, score: p.score, sheep: p.id === r.sheep, phase: ph, round: r.round, question: r.question, result: r.result,
+        remaining: remaining(r), my_answer: a ? a.body : null, mine, end_reason: r.endReason, winners: winnerNames(r), won: r.winners.includes(p.id) };
+    },
+    eh_display_state({ p_token }) {
+      const r = rooms.find(x => x.display === p_token) || fail('NINCS_SZOBA'), ph = phaseOf(r);
+      return { code: r.code, phase: ph, round: r.round, question: r.question, result: r.result, end_reason: r.endReason, winners: winnerNames(r),
+        remaining: remaining(r), player_count: active(r).length, nicknames: ph === 'lobby' ? active(r).map(p => p.nickname) : [],
+        answered: current(r).length, groups: showGroups(r, ph) };
+    }
+  };
+  return {
+    rooms,
+    // Mentés és visszatöltés (tantermi változat). A sorszámlálót is őrizni kell, különben ütköznének az azonosítók.
+    dump: () => JSON.stringify({ rooms, seq }),
+    load(text) {
+      const d = JSON.parse(text);
+      if (!d || !Array.isArray(d.rooms) || !Number.isInteger(d.seq)) fail('Sérült mentés.');
+      seq = d.seq; rooms.length = 0; rooms.push(...d.rooms);
+    },
+    call(fn, args = {}) {
+      if (!api[fn]) fail('Ismeretlen művelet.');
+      const v = api[fn](args);
+      return v === undefined ? null : JSON.parse(JSON.stringify(v));
+    }
+  };
+}
+if (typeof module !== 'undefined') module.exports = createEngine;
+
+</script>
+<script>
+// A kérdésbank szabadon szerkeszthető. Az azonosító (id) legyen egyedi.
+window.QUESTIONS = [
+  {"id": "Q001", "category": "Iskolai hétköznapok", "text": "Mi jut eszedbe először a pénteki utolsó óráról?"},
+  {"id": "Q002", "category": "Iskolai hétköznapok", "text": "Milyen tárgy tűnik el leggyakrabban egy tolltartóból?"},
+  {"id": "Q003", "category": "Iskolai hétköznapok", "text": "Mi a legjobb dolog egy hosszú szünetben?"},
+  {"id": "Q004", "category": "Iskolai hétköznapok", "text": "Melyik étel fogyna el leggyorsabban egy iskolai büfében?"},
+  {"id": "Q005", "category": "Iskolai hétköznapok", "text": "Milyen hang jelentené a legviccesebb becsengetést?"},
+  {"id": "Q006", "category": "Iskolai hétköznapok", "text": "Mi az első dolog, amit egy osztálykirándulásra bepakolnál?"},
+  {"id": "Q007", "category": "Iskolai hétköznapok", "text": "Milyen színű lenne a világ legmenőbb iskolapadja?"},
+  {"id": "Q008", "category": "Iskolai hétköznapok", "text": "Milyen állat lenne a legjobb iskolai kabala?"},
+  {"id": "Q009", "category": "Iskolai hétköznapok", "text": "Mi a legfontosabb felszerelés egy esős kiránduláson?"},
+  {"id": "Q010", "category": "Iskolai hétköznapok", "text": "Milyen tárgyat felejtenek otthon a legkönnyebben?"},
+  {"id": "Q011", "category": "Iskolai hétköznapok", "text": "Melyik játék illene egy iskolai udvarra?"},
+  {"id": "Q012", "category": "Iskolai hétköznapok", "text": "Mi az első szó, ami a nyári szünetről eszedbe jut?"},
+  {"id": "Q013", "category": "Iskolai hétköznapok", "text": "Milyen ital fogyna el leggyorsabban egy osztálybulin?"},
+  {"id": "Q014", "category": "Iskolai hétköznapok", "text": "Mi lenne egy robot első feladata az iskolában?"},
+  {"id": "Q015", "category": "Iskolai hétköznapok", "text": "Milyen ajándékot választanál egy iskolai tombolára?"},
+  {"id": "Q016", "category": "Iskolai hétköznapok", "text": "Melyik gyümölcs a legpraktikusabb tízórai?"},
+  {"id": "Q017", "category": "Iskolai hétköznapok", "text": "Milyen zene illene egy iskolai sportnaphoz?"},
+  {"id": "Q018", "category": "Iskolai hétköznapok", "text": "Milyen színű legyen egy képzeletbeli iskolabusz?"},
+  {"id": "Q019", "category": "Iskolai hétköznapok", "text": "Mi lenne a legjobb téma egy jelmeznapon?"},
+  {"id": "Q020", "category": "Iskolai hétköznapok", "text": "Milyen tárgyból kellene tartalék minden tanterembe?"},
+  {"id": "Q021", "category": "Ételek és italok", "text": "Melyik ételt ennéd három egymást követő napon?"},
+  {"id": "Q022", "category": "Ételek és italok", "text": "Melyik pizzafeltét a legnépszerűbb?"},
+  {"id": "Q023", "category": "Ételek és italok", "text": "Melyik fagylaltíz jut először eszedbe?"},
+  {"id": "Q024", "category": "Ételek és italok", "text": "Mi a legjobb feltét egy palacsintán?"},
+  {"id": "Q025", "category": "Ételek és italok", "text": "Melyik étel illik legjobban egy filmnézéshez?"},
+  {"id": "Q026", "category": "Ételek és italok", "text": "Melyik gyümölcsből készül a legjobb turmix?"},
+  {"id": "Q027", "category": "Ételek és italok", "text": "Mi lenne a legfurcsább pizzafeltét?"},
+  {"id": "Q028", "category": "Ételek és italok", "text": "Melyik édességet választanád egy automatából?"},
+  {"id": "Q029", "category": "Ételek és italok", "text": "Mi a legjobb reggeli egy nyugodt vasárnapon?"},
+  {"id": "Q030", "category": "Ételek és italok", "text": "Melyik étel illata csábít be leginkább egy étterembe?"},
+  {"id": "Q031", "category": "Ételek és italok", "text": "Melyik zöldség maradna utoljára egy svédasztalon?"},
+  {"id": "Q032", "category": "Ételek és italok", "text": "Milyen ízű chips fogy el először?"},
+  {"id": "Q033", "category": "Ételek és italok", "text": "Mi illik legjobban a sült krumpli mellé?"},
+  {"id": "Q034", "category": "Ételek és italok", "text": "Melyik leves melegít fel a legjobban?"},
+  {"id": "Q035", "category": "Ételek és italok", "text": "Melyik gyümölcs a legjobb egy forró nyári napon?"},
+  {"id": "Q036", "category": "Ételek és italok", "text": "Mi legyen a képzeletbeli óriástorta íze?"},
+  {"id": "Q037", "category": "Ételek és italok", "text": "Melyik étel a legnehezebben ehető útközben?"},
+  {"id": "Q038", "category": "Ételek és italok", "text": "Melyik üdítőíz jut először eszedbe?"},
+  {"id": "Q039", "category": "Ételek és italok", "text": "Melyik étel lenne a legviccesebb jégkrémíz?"},
+  {"id": "Q040", "category": "Ételek és italok", "text": "Milyen ételt vinnél egy lakatlan szigetre?"},
+  {"id": "Q041", "category": "Hétköznapi élet", "text": "Mi az első dolog, amit hazaérve megtennél?"},
+  {"id": "Q042", "category": "Hétköznapi élet", "text": "Mi tűnik el leggyakrabban egy lakásban?"},
+  {"id": "Q043", "category": "Hétköznapi élet", "text": "Milyen tárgyat használnál rögtön áramszünetkor?"},
+  {"id": "Q044", "category": "Hétköznapi élet", "text": "Mi a legjobb dolog egy esős délutánon?"},
+  {"id": "Q045", "category": "Hétköznapi élet", "text": "Melyik házimunkát végezné legjobban egy robot?"},
+  {"id": "Q046", "category": "Hétköznapi élet", "text": "Milyen illat tesz otthonossá egy szobát?"},
+  {"id": "Q047", "category": "Hétköznapi élet", "text": "Melyik tárgyat a legkellemetlenebb otthon felejteni?"},
+  {"id": "Q048", "category": "Hétköznapi élet", "text": "Milyen színű bögrét választanál egy boltban?"},
+  {"id": "Q049", "category": "Hétköznapi élet", "text": "Melyik bútor a legkényelmesebb?"},
+  {"id": "Q050", "category": "Hétköznapi élet", "text": "Mi a legjobb módja egy forró nap lehűtésének?"},
+  {"id": "Q051", "category": "Hétköznapi élet", "text": "Milyen hangra ébrednél a legszívesebben?"},
+  {"id": "Q052", "category": "Hétköznapi élet", "text": "Milyen tárgyat vinnél magaddal egy piknikre?"},
+  {"id": "Q053", "category": "Hétköznapi élet", "text": "Melyik évszakban a legjobb sétálni?"},
+  {"id": "Q054", "category": "Hétköznapi élet", "text": "Mi jut először eszedbe a hétfő reggelről?"},
+  {"id": "Q055", "category": "Hétköznapi élet", "text": "Milyen tárgyat a legnehezebb megtalálni egy táskában?"},
+  {"id": "Q056", "category": "Hétköznapi élet", "text": "Mi a legjobb dolog egy szabad reggelen?"},
+  {"id": "Q057", "category": "Hétköznapi élet", "text": "Melyik szoba lenne a legjobb egy párnacsatához?"},
+  {"id": "Q058", "category": "Hétköznapi élet", "text": "Milyen mintájú zokni lenne a legviccesebb?"},
+  {"id": "Q059", "category": "Hétköznapi élet", "text": "Milyen színű esernyőt vennél?"},
+  {"id": "Q060", "category": "Hétköznapi élet", "text": "Milyen tárgyat választanál egy időkapszulába?"},
+  {"id": "Q061", "category": "Szabadidő és kikapcsolódás", "text": "Mit csinálnál egy váratlan szabadnapon?"},
+  {"id": "Q062", "category": "Szabadidő és kikapcsolódás", "text": "Melyik társasjáték jut először eszedbe?"},
+  {"id": "Q063", "category": "Szabadidő és kikapcsolódás", "text": "Milyen műfajú filmet választanál egy közös mozizásra?"},
+  {"id": "Q064", "category": "Szabadidő és kikapcsolódás", "text": "Milyen program illik legjobban egy nyári estéhez?"},
+  {"id": "Q065", "category": "Szabadidő és kikapcsolódás", "text": "Melyik játékot játszanád egy hosszú utazás alatt?"},
+  {"id": "Q066", "category": "Szabadidő és kikapcsolódás", "text": "Milyen hangszeren lenne a legviccesebb megtanulni játszani?"},
+  {"id": "Q067", "category": "Szabadidő és kikapcsolódás", "text": "Melyik állatot néznéd meg először az állatkertben?"},
+  {"id": "Q068", "category": "Szabadidő és kikapcsolódás", "text": "Milyen programot választanál egy esős hétvégére?"},
+  {"id": "Q069", "category": "Szabadidő és kikapcsolódás", "text": "Melyik játékra költenél egy képzeletbeli nyereményt?"},
+  {"id": "Q070", "category": "Szabadidő és kikapcsolódás", "text": "Milyen témájú szabadulószobát próbálnál ki?"},
+  {"id": "Q071", "category": "Szabadidő és kikapcsolódás", "text": "Melyik tárgyat vinnéd egy kempingezésre?"},
+  {"id": "Q072", "category": "Szabadidő és kikapcsolódás", "text": "Milyen zene illik legjobban egy autós kiránduláshoz?"},
+  {"id": "Q073", "category": "Szabadidő és kikapcsolódás", "text": "Milyen jelmezt választanál egy farsangra?"},
+  {"id": "Q074", "category": "Szabadidő és kikapcsolódás", "text": "Melyik helyen lenne a legjobb egy piknik?"},
+  {"id": "Q075", "category": "Szabadidő és kikapcsolódás", "text": "Milyen hobbit próbálnál ki egyetlen napra?"},
+  {"id": "Q076", "category": "Szabadidő és kikapcsolódás", "text": "Milyen programmal zárnál egy kirándulást?"},
+  {"id": "Q077", "category": "Szabadidő és kikapcsolódás", "text": "Mi lenne a legjobb nyeremény egy játékversenyen?"},
+  {"id": "Q078", "category": "Szabadidő és kikapcsolódás", "text": "Milyen témájú puzzle-t raknál ki?"},
+  {"id": "Q079", "category": "Szabadidő és kikapcsolódás", "text": "Milyen színű sárkányt eregetnél?"},
+  {"id": "Q080", "category": "Szabadidő és kikapcsolódás", "text": "Melyik sporteszközt vinnéd egy baráti találkozóra?"},
+  {"id": "Q081", "category": "Állatok és természet", "text": "Melyik állat lenne a legviccesebb lakótárs?"},
+  {"id": "Q082", "category": "Állatok és természet", "text": "Melyik állatból lenne a legjobb postás?"},
+  {"id": "Q083", "category": "Állatok és természet", "text": "Melyik állat aludná át legszívesebben a hétfőt?"},
+  {"id": "Q084", "category": "Állatok és természet", "text": "Melyik állatot választanád egy rajzfilm főszereplőjének?"},
+  {"id": "Q085", "category": "Állatok és természet", "text": "Melyik állat lenne a legjobb táncos?"},
+  {"id": "Q086", "category": "Állatok és természet", "text": "Melyik állat nézne ki a legviccesebben napszemüvegben?"},
+  {"id": "Q087", "category": "Állatok és természet", "text": "Melyik virág jut először eszedbe?"},
+  {"id": "Q088", "category": "Állatok és természet", "text": "Melyik állat illene legjobban egy királyi koronához?"},
+  {"id": "Q089", "category": "Állatok és természet", "text": "Milyen hangot adjon ki egy képzeletbeli szörny?"},
+  {"id": "Q090", "category": "Állatok és természet", "text": "Melyik állat lenne a legjobb nyomozó?"},
+  {"id": "Q091", "category": "Állatok és természet", "text": "Melyik rovar zavarna meg leginkább egy pikniket?"},
+  {"id": "Q092", "category": "Állatok és természet", "text": "Melyik állatot választanád egy szán húzására?"},
+  {"id": "Q093", "category": "Állatok és természet", "text": "Melyik állatból lenne a legjobb szakács?"},
+  {"id": "Q094", "category": "Állatok és természet", "text": "Melyik állat lenne a legjobb dobos?"},
+  {"id": "Q095", "category": "Állatok és természet", "text": "Milyen természeti helyen pihennél legszívesebben?"},
+  {"id": "Q096", "category": "Állatok és természet", "text": "Melyik állat lenne a legviccesebb egy gördeszkán?"},
+  {"id": "Q097", "category": "Állatok és természet", "text": "Melyik madár jut először eszedbe?"},
+  {"id": "Q098", "category": "Állatok és természet", "text": "Melyik állat lenne a legjobb könyvtáros?"},
+  {"id": "Q099", "category": "Állatok és természet", "text": "Melyik állat hangja lenne a legfurcsább csengőhang?"},
+  {"id": "Q100", "category": "Állatok és természet", "text": "Melyik állatnak adnál egy óriási kalapot?"},
+  {"id": "Q101", "category": "Képzelet és szuperképességek", "text": "Melyik szuperképességet választanád egy napra?"},
+  {"id": "Q102", "category": "Képzelet és szuperképességek", "text": "Hová vezetne egy varázsajtó?"},
+  {"id": "Q103", "category": "Képzelet és szuperképességek", "text": "Milyen színű lenne egy barátságos sárkány?"},
+  {"id": "Q104", "category": "Képzelet és szuperképességek", "text": "Milyen tárgyat változtatnál arannyá egy varázspálcával?"},
+  {"id": "Q105", "category": "Képzelet és szuperképességek", "text": "Milyen járművel utazna egy időutazó?"},
+  {"id": "Q106", "category": "Képzelet és szuperképességek", "text": "Milyen ételt kérnél egy kívánságteljesítő robotból?"},
+  {"id": "Q107", "category": "Képzelet és szuperképességek", "text": "Milyen alakú lenne egy lebegő ház?"},
+  {"id": "Q108", "category": "Képzelet és szuperképességek", "text": "Melyik tárgyat tennéd láthatatlanná egy napra?"},
+  {"id": "Q109", "category": "Képzelet és szuperképességek", "text": "Milyen állat alakját vennéd fel egy mesében?"},
+  {"id": "Q110", "category": "Képzelet és szuperképességek", "text": "Mivel fizetnének egy képzeletbeli édességbolygón?"},
+  {"id": "Q111", "category": "Képzelet és szuperképességek", "text": "Milyen hangja lenne egy beszélő hűtőszekrénynek?"},
+  {"id": "Q112", "category": "Képzelet és szuperképességek", "text": "Milyen színű lenne egy varázserejű cipő?"},
+  {"id": "Q113", "category": "Képzelet és szuperképességek", "text": "Mit növesztenél egy csodakertben?"},
+  {"id": "Q114", "category": "Képzelet és szuperképességek", "text": "Mi legyen egy felhők között épült város járműve?"},
+  {"id": "Q115", "category": "Képzelet és szuperképességek", "text": "Melyik tárgy tudjon beszélni egy varázslatos lakásban?"},
+  {"id": "Q116", "category": "Képzelet és szuperképességek", "text": "Mit kívánnál egy olyan lámpástól, amely csak tárgyakat ad?"},
+  {"id": "Q117", "category": "Képzelet és szuperképességek", "text": "Melyik helyre teleportálnál egy szabad délutánon?"},
+  {"id": "Q118", "category": "Képzelet és szuperképességek", "text": "Milyen alakú lenne egy repülő szőnyeg?"},
+  {"id": "Q119", "category": "Képzelet és szuperképességek", "text": "Milyen állat őrizne egy kincsesládát?"},
+  {"id": "Q120", "category": "Képzelet és szuperképességek", "text": "Miből építenél egy képzeletbeli várat?"},
+  {"id": "Q121", "category": "Digitális világ", "text": "Milyen emojit használnál egy jó hírhez?"},
+  {"id": "Q122", "category": "Digitális világ", "text": "Melyik tárgyhoz lenne hasznos egy keresőalkalmazás?"},
+  {"id": "Q123", "category": "Digitális világ", "text": "Milyen funkciót adnál egy képzeletbeli okostelefonhoz?"},
+  {"id": "Q124", "category": "Digitális világ", "text": "Milyen hangot választanál értesítésnek?"},
+  {"id": "Q125", "category": "Digitális világ", "text": "Melyik állat legyen egy videójáték kabalája?"},
+  {"id": "Q126", "category": "Digitális világ", "text": "Milyen hátteret választanál egy telefonra?"},
+  {"id": "Q127", "category": "Digitális világ", "text": "Milyen színű legyen egy futurisztikus fejhallgató?"},
+  {"id": "Q128", "category": "Digitális világ", "text": "Mi lenne a legjobb funkció egy okos hátizsákban?"},
+  {"id": "Q129", "category": "Digitális világ", "text": "Milyen műfajú videójátékot próbálnál ki egy baráttal?"},
+  {"id": "Q130", "category": "Digitális világ", "text": "Milyen emojival jeleznéd, hogy mindjárt kész vagy?"},
+  {"id": "Q131", "category": "Digitális világ", "text": "Milyen tárgyat irányítanál távirányítóval otthon?"},
+  {"id": "Q132", "category": "Digitális világ", "text": "Milyen alakú legyen egy barátságos robot?"},
+  {"id": "Q133", "category": "Digitális világ", "text": "Milyen témáról néznél egy vicces rövid videót?"},
+  {"id": "Q134", "category": "Digitális világ", "text": "Milyen tárgyból lenne a legfurcsább hangszóró?"},
+  {"id": "Q135", "category": "Digitális világ", "text": "Milyen színű legyen egy világító billentyűzet?"},
+  {"id": "Q136", "category": "Digitális világ", "text": "Mire használnál egy zsebméretű drónt?"},
+  {"id": "Q137", "category": "Digitális világ", "text": "Milyen emojival jellemeznéd a péntek délutánt?"},
+  {"id": "Q138", "category": "Digitális világ", "text": "Milyen képessége legyen egy videojátékbeli társnak?"},
+  {"id": "Q139", "category": "Digitális világ", "text": "Milyen tárgyat töltenél fel napenergiával?"},
+  {"id": "Q140", "category": "Digitális világ", "text": "Milyen hangot adjon ki egy játékban a győzelem?"},
+  {"id": "Q141", "category": "Utazás és nyaralás", "text": "Melyik ország jut először eszedbe a nyaralásról?"},
+  {"id": "Q142", "category": "Utazás és nyaralás", "text": "Melyik járművel utaznál legszívesebben egy szigetre?"},
+  {"id": "Q143", "category": "Utazás és nyaralás", "text": "Milyen tárgyat vinnél mindenképpen a strandra?"},
+  {"id": "Q144", "category": "Utazás és nyaralás", "text": "Mi a legjobb program egy tengerparti napon?"},
+  {"id": "Q145", "category": "Utazás és nyaralás", "text": "Melyik városba utaznál egy hétvégére?"},
+  {"id": "Q146", "category": "Utazás és nyaralás", "text": "Mi legyen a legfontosabb dolog egy szállodai szobában?"},
+  {"id": "Q147", "category": "Utazás és nyaralás", "text": "Milyen szuvenírt választanál egy utazáson?"},
+  {"id": "Q148", "category": "Utazás és nyaralás", "text": "Melyik ételt keresnéd először egy nyaralóhelyen?"},
+  {"id": "Q149", "category": "Utazás és nyaralás", "text": "Milyen tájat fényképeznél a legszívesebben?"},
+  {"id": "Q150", "category": "Utazás és nyaralás", "text": "Milyen színű bőröndöt választanál?"},
+  {"id": "Q151", "category": "Utazás és nyaralás", "text": "Milyen programot szerveznél egy hegyi üdülőhelyen?"},
+  {"id": "Q152", "category": "Utazás és nyaralás", "text": "Milyen állatot szeretnél látni egy szafarin?"},
+  {"id": "Q153", "category": "Utazás és nyaralás", "text": "Melyik hónapban a legjobb nyaralni?"},
+  {"id": "Q154", "category": "Utazás és nyaralás", "text": "Mi jut először eszedbe egy repülőtérről?"},
+  {"id": "Q155", "category": "Utazás és nyaralás", "text": "Milyen tárgy nélkül nem indulnál el egy hosszú útra?"},
+  {"id": "Q156", "category": "Utazás és nyaralás", "text": "Milyen közlekedési eszközzel járnál be egy nagyvárost?"},
+  {"id": "Q157", "category": "Utazás és nyaralás", "text": "Milyen helyen néznél meg egy naplementét?"},
+  {"id": "Q158", "category": "Utazás és nyaralás", "text": "Milyen ételt vinnél egy vonatútra?"},
+  {"id": "Q159", "category": "Utazás és nyaralás", "text": "Milyen mintájú törölközőt vinnél a strandra?"},
+  {"id": "Q160", "category": "Utazás és nyaralás", "text": "Milyen programmal töltenél egy havas üdülőnapot?"},
+  {"id": "Q161", "category": "Sport és játék", "text": "Melyik labdajáték jut először eszedbe?"},
+  {"id": "Q162", "category": "Sport és játék", "text": "Melyik sportot lenne a legviccesebb óriási labdával játszani?"},
+  {"id": "Q163", "category": "Sport és játék", "text": "Milyen színű legyen egy képzeletbeli csapat meze?"},
+  {"id": "Q164", "category": "Sport és játék", "text": "Melyik állat lenne a legjobb kapus?"},
+  {"id": "Q165", "category": "Sport és játék", "text": "Melyik sportot próbálnád ki a vízen?"},
+  {"id": "Q166", "category": "Sport és játék", "text": "Milyen mozdulattal ünnepelné egy robot a győzelmet?"},
+  {"id": "Q167", "category": "Sport és játék", "text": "Melyik játékhoz elég egy labda és néhány barát?"},
+  {"id": "Q168", "category": "Sport és játék", "text": "Milyen alakú legyen egy különleges kupa?"},
+  {"id": "Q169", "category": "Sport és játék", "text": "Melyik sportot néznéd meg szívesen élőben?"},
+  {"id": "Q170", "category": "Sport és játék", "text": "Milyen állat lenne a legjobb futóversenyző?"},
+  {"id": "Q171", "category": "Sport és játék", "text": "Melyik sporteszközből lenne a legjobb jelmez?"},
+  {"id": "Q172", "category": "Sport és játék", "text": "Milyen zenére vonuljon be egy képzeletbeli csapat?"},
+  {"id": "Q173", "category": "Sport és játék", "text": "Melyik sportot lehetne a legviccesebben játszani hóban?"},
+  {"id": "Q174", "category": "Sport és játék", "text": "Milyen állat legyen egy képzeletbeli sportcsapat jelképe?"},
+  {"id": "Q175", "category": "Sport és játék", "text": "Milyen tárgyat használnál egy vicces akadálypályán?"},
+  {"id": "Q176", "category": "Sport és játék", "text": "Melyik sportot játszanád szívesen egy videojátékban?"},
+  {"id": "Q177", "category": "Sport és játék", "text": "Milyen színű legyen a győztesek szalagja?"},
+  {"id": "Q178", "category": "Sport és játék", "text": "Melyik játékot szerveznéd egy parkban?"},
+  {"id": "Q179", "category": "Sport és játék", "text": "Milyen étel alakú legyen egy vicces sportérem?"},
+  {"id": "Q180", "category": "Sport és játék", "text": "Melyik sportot próbálnád ki súlytalanságban?"},
+  {"id": "Q181", "category": "Abszurd és humoros", "text": "Melyik tárgy lenne a legfurcsább születésnapi ajándék?"},
+  {"id": "Q182", "category": "Abszurd és humoros", "text": "Miből készülne a világ legviccesebb kalapja?"},
+  {"id": "Q183", "category": "Abszurd és humoros", "text": "Mi lenne a legfurcsább dolog egy hóember zsebében?"},
+  {"id": "Q184", "category": "Abszurd és humoros", "text": "Melyik étel viselne a legviccesebben napszemüveget?"},
+  {"id": "Q185", "category": "Abszurd és humoros", "text": "Mi legyen egy uborka szuperhős neve?"},
+  {"id": "Q186", "category": "Abszurd és humoros", "text": "Milyen tárgyat használna mikrofonként egy medve?"},
+  {"id": "Q187", "category": "Abszurd és humoros", "text": "Melyik gyümölcsből lenne a legjobb párna?"},
+  {"id": "Q188", "category": "Abszurd és humoros", "text": "Milyen hangot adjon ki egy ajtó, amikor kinyílik?"},
+  {"id": "Q189", "category": "Abszurd és humoros", "text": "Milyen alakú legyen egy különös felhő?"},
+  {"id": "Q190", "category": "Abszurd és humoros", "text": "Melyik tárgy lenne a legviccesebb óriásméretben?"},
+  {"id": "Q191", "category": "Abszurd és humoros", "text": "Milyen étel alakú legyen egy űrhajó?"},
+  {"id": "Q192", "category": "Abszurd és humoros", "text": "Milyen állat vezessen egy képzeletbeli buszt?"},
+  {"id": "Q193", "category": "Abszurd és humoros", "text": "Milyen tárgyat viselne egy pingvin nyakkendő helyett?"},
+  {"id": "Q194", "category": "Abszurd és humoros", "text": "Milyen színű legyen egy vicces szörny zoknija?"},
+  {"id": "Q195", "category": "Abszurd és humoros", "text": "Mi legyen egy beszélő kenyér kedvenc szava?"},
+  {"id": "Q196", "category": "Abszurd és humoros", "text": "Milyen tárgyat vinnél egy párbajra, ahol csak nevetni szabad?"},
+  {"id": "Q197", "category": "Abszurd és humoros", "text": "Milyen ízű legyen egy teljesen kitalált rágógumi?"},
+  {"id": "Q198", "category": "Abszurd és humoros", "text": "Melyik tárgyból lenne a legfurcsább kanapé?"},
+  {"id": "Q199", "category": "Abszurd és humoros", "text": "Milyen állat üljön egy miniatűr trónon?"},
+  {"id": "Q200", "category": "Abszurd és humoros", "text": "Milyen tárgy essen az égből egy vicces rajzfilmben?"},
+  {"id": "Q201", "category": "Választós (A, B vagy C)", "text": "Melyik a jobb reggeli ital: kakaó, tea vagy kávé?"},
+  {"id": "Q202", "category": "Választós (A, B vagy C)", "text": "Hova mennél szívesebben: tengerpartra, hegyekbe vagy nagyvárosba?"},
+  {"id": "Q203", "category": "Választós (A, B vagy C)", "text": "Mivel utaznál egy hosszú útra: vonattal, repülővel vagy autóval?"},
+  {"id": "Q204", "category": "Választós (A, B vagy C)", "text": "Melyik a jobb nassolnivaló: csoki, gumicukor vagy chips?"},
+  {"id": "Q205", "category": "Választós (A, B vagy C)", "text": "Melyik háziállatot választanád: kutyát, macskát vagy nyulat?"},
+  {"id": "Q206", "category": "Választós (A, B vagy C)", "text": "Mikor tanulnál a legszívesebben: reggel, délután vagy este?"},
+  {"id": "Q207", "category": "Választós (A, B vagy C)", "text": "Kivel cserélnél egy napra: űrhajóssal, séffel vagy élsportolóval?"},
+  {"id": "Q208", "category": "Választós (A, B vagy C)", "text": "Melyik korba látogatnál el: az ókorba, a középkorba vagy a reformkorba?"},
+  {"id": "Q209", "category": "Választós (A, B vagy C)", "text": "Mit vinnél inkább egy lakatlan szigetre: kést, gyufát vagy kötelet?"},
+  {"id": "Q210", "category": "Választós (A, B vagy C)", "text": "Melyik lenne a jobb osztályprogram: mozi, bowling vagy kirándulás?"},
+  {"id": "Q211", "category": "Írj egy példát", "text": "Írj egy B betűs állatot!"},
+  {"id": "Q212", "category": "Írj egy példát", "text": "Írj egy P betűs magyar várost!"},
+  {"id": "Q213", "category": "Írj egy példát", "text": "Írj egy piros gyümölcsöt!"},
+  {"id": "Q214", "category": "Írj egy példát", "text": "Írj egy híres magyar uralkodót!"},
+  {"id": "Q215", "category": "Írj egy példát", "text": "Írj egy híres magyar költőt!"},
+  {"id": "Q216", "category": "Írj egy példát", "text": "Írj egy dolgot, ami szinte minden konyhában megtalálható!"},
+  {"id": "Q217", "category": "Írj egy példát", "text": "Írj egy mesebeli lényt!"},
+  {"id": "Q218", "category": "Írj egy példát", "text": "Írj egy házimunkát, amelyet senki sem szeret!"},
+  {"id": "Q219", "category": "Írj egy példát", "text": "Írj egy kerek formájú tárgyat!"},
+  {"id": "Q220", "category": "Írj egy példát", "text": "Írj egy foglalkozást, amelyhez egyenruha jár!"},
+  {"id": "Q221", "category": "Hány? (számmal)", "text": "Hány szelet pizzát eszik meg egy éhes diák? Számmal válaszolj!"},
+  {"id": "Q222", "category": "Hány? (számmal)", "text": "Hány perces lenne a tökéletes nagyszünet? Számmal válaszolj!"},
+  {"id": "Q223", "category": "Hány? (számmal)", "text": "Hány gombóc fagyi az ideális egy tölcsérben? Számmal válaszolj!"},
+  {"id": "Q224", "category": "Hány? (számmal)", "text": "Hány napos lenne az ideális őszi szünet? Számmal válaszolj!"},
+  {"id": "Q225", "category": "Hány? (számmal)", "text": "Hány ébresztő kell ahhoz, hogy biztosan felkelj? Számmal válaszolj!"},
+  {"id": "Q226", "category": "Hány? (számmal)", "text": "Hány kulcs lóg egy átlagos kulcscsomón? Számmal válaszolj!"},
+  {"id": "Q227", "category": "Hány? (számmal)", "text": "Hány fős az ideális baráti társaság? Számmal válaszolj!"},
+  {"id": "Q228", "category": "Hány? (számmal)", "text": "Hány órát bírnál ki telefon nélkül egy kiránduláson? Számmal válaszolj!"},
+  {"id": "Q229", "category": "Hány? (számmal)", "text": "Hány plüssállat fér el kényelmesen egy ágyon? Számmal válaszolj!"},
+  {"id": "Q230", "category": "Hány? (számmal)", "text": "Hány gyertya mutat jól egy születésnapi tortán? Számmal válaszolj!"}
+];
+
+</script>
+<script>
+(() => {
+  const app = document.getElementById('app');
+  const toastBox = document.getElementById('toast');
+  const MODES = { classic: '8 pontig (klasszikus)', r10: '10 kör', r5: '5 kör' };
+
+  // Saját tervezésű kabala (állandó, megbízható SVG)
+  const SHEEP = '<svg class="sheep" viewBox="0 0 120 100" role="img" aria-label="Lila bárány">' +
+    '<g fill="#7252A3"><circle cx="38" cy="42" r="20"/><circle cx="60" cy="33" r="22"/><circle cx="82" cy="43" r="20"/><circle cx="78" cy="60" r="19"/><circle cx="56" cy="64" r="21"/><circle cx="35" cy="60" r="18"/></g>' +
+    '<g stroke="#2b2140" stroke-width="7" stroke-linecap="round"><path d="M45 79v13M71 79v13"/></g>' +
+    '<ellipse cx="88" cy="54" rx="19" ry="22" fill="#2b2140"/><ellipse cx="70" cy="44" rx="10" ry="5" fill="#2b2140" transform="rotate(25 70 44)"/>' +
+    '<circle cx="83" cy="49" r="5" fill="#fff"/><circle cx="96" cy="49" r="5" fill="#fff"/><circle cx="84" cy="50" r="2.4" fill="#111"/><circle cx="95" cy="50" r="2.4" fill="#111"/>' +
+    '<path d="M83 64q7 6 13 0" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/></svg>';
+
+  const store = {
+    get(k) { try { return localStorage.getItem(k); } catch { return null; } },
+    set(k, v) { try { localStorage.setItem(k, v); } catch { /* privát mód */ } },
+    del(k) { try { localStorage.removeItem(k); } catch { /* privát mód */ } }
+  };
+
+  // DOM-segéd: minden felhasználói szöveg textContentként kerül ki (XSS ellen)
+  function h(tag, props, ...kids) {
+    const el = document.createElement(tag);
+    for (const [k, v] of Object.entries(props || {})) {
+      if (k.startsWith('on')) el.addEventListener(k.slice(2), v);
+      else if (v !== false && v != null) el.setAttribute(k, v === true ? '' : v);
+    }
+    for (const c of kids.flat()) if (c !== false && c != null) el.append(c);
+    return el;
+  }
+  const sheep = (hop) => {
+    const d = document.createElement('div');
+    d.innerHTML = SHEEP;
+    if (hop) d.firstChild.classList.add('hop');
+    return d.firstChild;
+  };
+  const card = (...k) => h('section', { class: 'card' }, ...k);
+  const wave = () => {
+    const d = document.createElement('div');
+    d.innerHTML = '<svg class="wave" viewBox="0 0 342 40" aria-hidden="true"><path d="M3 20Q21 0 45 20T87 20T129 20T171 20T213 20T255 20T297 20T339 20" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"/></svg>';
+    return d.firstChild;
+  };
+  const title = () => [h('h1', null, 'Egy hullámhosszon!'), wave(), h('p', { class: 'sub' }, 'Találjátok el, mit ír a többség!')];
+
+  // Eredménysávok: a hossz a legnagyobb csoporthoz arányos
+  const resultBars = (groups) => {
+    const max = Math.max(1, ...groups.map(g => g.count));
+    return groups.map(g => {
+      const fill = h('span', { class: 'fill', 'aria-hidden': 'true' });
+      fill.style.width = Math.round(g.count / max * 100) + '%';
+      return h('div', { class: 'bar' + (g.point ? ' point' : '') }, fill,
+        h('span', { class: 'lbl' }, g.label), h('span', { class: 'num' }, g.count + ' fő' + (g.point ? ' • +1' : '')));
+    });
+  };
+
+  let toastTimer;
+  function toast(msg) {
+    toastBox.textContent = msg; toastBox.hidden = false;
+    clearTimeout(toastTimer); toastTimer = setTimeout(() => { toastBox.hidden = true; }, 4500);
+  }
+
+  function nextQuestion(used, category) {
+    const pool = window.QUESTIONS.filter(q => !used.includes(q.id) && (!category || q.category === category));
+    return pool[Math.floor(Math.random() * pool.length)];
+  }
+
+  // Saját kérdések: soronként egy. Az azonosító a szövegből képződik, így az elhangzott kérdés nem ismétlődik.
+  function parseOwn(text) {
+    const list = [], bad = [], seen = new Set();
+    text.split('\n').forEach((line, i) => {
+      const t = line.normalize('NFC').replace(/\s+/g, ' ').trim();
+      if (!t) return;
+      const len = [...t].length;
+      if (len < 3 || len > 200) { bad.push(i + 1); return; }
+      const id = 'S:' + t.toLocaleLowerCase('hu');
+      if (!seen.has(id)) { seen.add(id); list.push({ id, text: t }); }
+    });
+    return { list, bad };
+  }
+
+  // A kérdésválasztó egyszer jön létre, és nem rajzolódik újra, hogy a frissítés ne zavarja a gépelést.
+  function questionPanel(start) {
+    let state = null;
+    const source = h('select', { id: 'qsource' },
+      h('option', { value: 'bank' }, 'Beépített kérdésbank'), h('option', { value: 'own' }, 'Saját kérdések'));
+    source.value = store.get('eh_source') === 'own' ? 'own' : 'bank';
+    const cat = h('select', { id: 'cat' }, h('option', { value: '' }, 'Minden kategória (véletlenszerű)'),
+      [...new Set(window.QUESTIONS.map(q => q.category))].map(c => h('option', { value: c }, c)));
+    cat.value = store.get('eh_cat') || '';
+    const own = h('textarea', { id: 'own', rows: '6', placeholder: 'Mi a legjobb dolog a nagyszünetben?\nMelyik tantárgyból lenne a legjobb egy kirándulás?' });
+    own.value = store.get('eh_own') || '';
+    const info = h('p', { class: 'note' });
+    const bankBox = h('div', null, h('label', { for: 'cat' }, 'Kategória'), cat);
+    const ownBox = h('div', null, h('label', { for: 'own' }, 'Írja be a kérdéseket, soronként egyet'), own, info);
+    const go = h('button', { type: 'button' });
+    const el = h('div', { class: 'card' }, h('label', { for: 'qsource' }, 'Kérdések forrása'), source, bankBox, ownBox, h('div', { class: 'row' }, go));
+    const pick = () => source.value === 'own'
+      ? parseOwn(own.value).list.find(q => !state.used.includes(q.id))
+      : nextQuestion(state.used, cat.value);
+
+    function paint() {
+      if (!state) return;
+      el.hidden = !['lobby', 'result'].includes(state.phase);
+      const isOwn = source.value === 'own', q = pick();
+      bankBox.hidden = isOwn;
+      ownBox.hidden = !isOwn;
+      if (isOwn) {
+        const { list, bad } = parseOwn(own.value);
+        const left = list.filter(x => !state.used.includes(x.id)).length;
+        info.textContent = `Beírt kérdés: ${list.length} • még nem hangzott el: ${left}.` +
+          (q ? ` Következő: „${q.text}”` : '') +
+          (bad.length ? ` Nem használható sor (3–200 karakter kell): ${bad.join(', ')}.` : '');
+      }
+      go.textContent = q ? (state.phase === 'lobby' ? 'Játék indítása' : 'Következő kérdés')
+        : !isOwn ? 'Elfogytak a kérdések ebben a kategóriában'
+          : parseOwn(own.value).list.length ? 'Elfogytak a saját kérdések: írjon be újat' : 'Írjon be legalább egy kérdést';
+      go.disabled = !q || state.players.length < 4;
+    }
+    source.onchange = () => { store.set('eh_source', source.value); paint(); };
+    cat.onchange = () => { store.set('eh_cat', cat.value); paint(); };
+    own.oninput = () => { store.set('eh_own', own.value); paint(); };
+    go.onclick = async () => {
+      const q = pick();
+      if (!q) return;
+      go.disabled = true;
+      await start(state.round, q);
+    };
+    return { el, update(s) { state = s; paint(); } };
+  }
+
+  /* ---------------- Tantermi változat: egy eszköz, papíralapú válaszok ---------------- */
+  const KEY = 'eh_tanterem';
+  // Rögzített óra: a motor határideje így sosem jár le, a beírás nem versenyfutás.
+  let engine = createEngine(() => 0);
+  let ui = { token: null, stage: 'write', drafts: {} };
+  const selected = new Set(), opened = new Set();
+  let roster = store.get('eh_diakok') || ''; // tárhely nélkül is megmarad, amíg az oldal nyitva van
+  let clock = 0, secondsLeft = null, panel = null;
+
+  const save = () => store.set(KEY, JSON.stringify({ engine: engine.dump(), ui }));
+  function restore() {
+    const raw = store.get(KEY);
+    if (!raw) return;
+    try {
+      const d = JSON.parse(raw);
+      engine.load(d.engine);
+      ui = d.ui;
+      engine.call('eh_host_state', { p_token: ui.token });
+    } catch {
+      engine = createEngine(() => 0); ui = { token: null, stage: 'write', drafts: {} }; store.del(KEY);
+    }
+  }
+  const room = () => engine.rooms[0];
+  const state = () => engine.call('eh_host_state', { p_token: ui.token });
+  const host = (fn, args) => engine.call(fn, { p_token: ui.token, ...args });
+  const btn = (label, onclick, cls, disabled) => h('button', { type: 'button', class: cls || false, onclick, disabled: !!disabled }, label);
+  function act(fn, args) {
+    try { host(fn, args); } catch (err) { toast(err.message); }
+    save(); render();
+  }
+  const stopClock = () => { clearInterval(clock); clock = 0; secondsLeft = null; };
+
+  function ask(text) {
+    return new Promise((done) => {
+      const dlg = document.getElementById('ask');
+      document.getElementById('ask-text').textContent = text;
+      dlg.hidden = false;
+      const close = (v) => { dlg.hidden = true; done(v); };
+      document.getElementById('ask-yes').onclick = () => close(true);
+      document.getElementById('ask-no').onclick = () => close(false);
+      document.getElementById('ask-no').focus();
+    });
+  }
+
+  /* --- Előkészítés --- */
+  function parseNames(text) {
+    const names = text.split('\n').map(n => n.normalize('NFC').replace(/\s+/g, ' ').trim()).filter(Boolean);
+    if (names.length < 4 || names.length > 40) return { error: `4 és 40 közötti diák kell (most: ${names.length}).` };
+    const bad = names.find(n => [...n].length < 2 || [...n].length > 20);
+    if (bad) return { error: `A név 2–20 karakter legyen: „${bad}”.` };
+    const seen = new Set();
+    for (const n of names) {
+      if (seen.has(n.toLowerCase())) return { error: `Kétszer szerepel: „${n}”.` };
+      seen.add(n.toLowerCase());
+    }
+    return { names };
+  }
+  const numbered = (n) => Array.from({ length: n }, (_, i) => `${i + 1}. diák`).join('\n');
+
+  function setup() {
+    store.del('eh_names'); // a korábbi, csapatos változat névsora
+    const count = h('input', { type: 'number', id: 'count', min: '4', max: '40', step: '1', inputmode: 'numeric', value: '25' });
+    const names = h('textarea', { id: 'names', rows: '10', placeholder: 'Anna\nBence\nCsilla\nDávid' });
+    names.value = roster;
+    const tally = h('p', { class: 'note', id: 'tally' });
+    const recount = () => { tally.textContent = `Beírt diákok: ${names.value.split('\n').filter(n => n.trim()).length} (4–40 lehet)`; };
+    names.addEventListener('input', recount);
+    recount();
+    const forget = () => { names.value = roster = ''; store.del('eh_diakok'); recount(); };
+    const mode = h('select', { id: 'mode' }, Object.entries(MODES).map(([v, t]) => h('option', { value: v }, t)));
+    const secs = h('select', { id: 'secs' }, [[45, '45 mp'], [30, '30 mp'], [60, '60 mp'], [20, '20 mp'], [0, 'időmérő nélkül']].map(([v, t]) => h('option', { value: v }, t)));
+    secs.value = store.get('eh_secs') || '45';
+    const make = () => {
+      const n = Number(count.value);
+      if (!Number.isInteger(n) || n < 4 || n > 40) return toast('A létszám 4 és 40 közötti egész szám legyen.');
+      names.value = numbered(n); recount();
+    };
+    const create = () => {
+      const r = parseNames(names.value);
+      if (r.error) return toast(r.error);
+      roster = r.names.join('\n'); store.set('eh_diakok', roster); store.set('eh_secs', secs.value);
+      engine = createEngine(() => 0);
+      const made = engine.call('eh_create_room', { p_mode: mode.value, p_seconds: Number(secs.value) });
+      for (const n of r.names) engine.call('eh_join', { p_code: made.code, p_nickname: n });
+      ui = { token: made.host_token, stage: 'write', drafts: {} };
+      toastBox.hidden = true;
+      save(); render(); window.scrollTo(0, 0);
+    };
+    app.replaceChildren(...title(),
+      card(h('h2', null, 'Így játsszátok'),
+        h('ol', null,
+          h('li', null, 'A kérdés megjelenik a kivetített képernyőn.'),
+          h('li', null, 'Minden diák egyénileg játszik: papírra írja a nevét és a válaszát.'),
+          h('li', null, '„Tollakat le!” Ezután a tanár beírja a válaszokat.'),
+          h('li', null, 'A program csoportosít. Pontot a legalább kétfős, egyedül legnagyobb csoport tagjai kapnak.'),
+          h('li', null, 'Ha pontosan egy válasz egyedi, annak adója kapja a lila bárányt. Akinél a bárány van, nem nyerhet.'))),
+      card(h('h2', null, 'Diákok'),
+        h('label', { for: 'names' }, 'Névsor, soronként egy diák (keresztnév vagy becenév, ne teljes név)'), names,
+        tally,
+        h('p', { class: 'note' }, 'Azonos keresztnévnél tegyen mellé betűt, például: Anna K., Anna T.'),
+        h('div', { class: 'row' }, btn('Névsor törlése', forget, 'secondary small')),
+        h('label', { for: 'count' }, 'Nevek nélkül is játszható. Hány diák? (4–40)'), count,
+        h('div', { class: 'row' }, btn('Számozott diáklista készítése', make, 'secondary'))),
+      card(h('h2', null, 'Beállítások'),
+        h('label', { for: 'mode' }, 'Játékhossz'), mode,
+        h('p', { class: 'note' }, 'Egész osztállyal a 10 vagy 5 körös játék ajánlott: 8 pontig játszva sok lehet a holtverseny.'),
+        h('label', { for: 'secs' }, 'Gondolkodási idő'), secs,
+        h('div', { class: 'row' }, btn('Játék létrehozása', create, 'big'))));
+  }
+
+  /* --- Részek --- */
+  function scoreboard(s) {
+    const per = s.players.length > 12 ? Math.ceil(s.players.length / 3) : s.players.length;
+    const tables = [];
+    for (let i = 0; i < s.players.length; i += per) {
+      tables.push(h('table', null, h('tbody', null, s.players.slice(i, i + per).map(p => h('tr', null,
+        h('td', null, p.nickname + (p.sheep ? ' 🐑' : '')), h('td', null, p.score + ' pont'))))));
+    }
+    return card(h('h2', null, 'Állás'), h('div', { class: 'scores' }, tables));
+  }
+
+  function writing(s) {
+    const limit = room().seconds;
+    const face = h('span', null, (secondsLeft ?? limit) + ' mp');
+    const startBtn = btn('Visszaszámlálás indítása', () => {
+      clearInterval(clock);
+      secondsLeft = limit; face.textContent = limit + ' mp';
+      const end = Date.now() + limit * 1000;
+      clock = setInterval(() => {
+        secondsLeft = Math.max(0, Math.ceil((end - Date.now()) / 1000));
+        const el = document.querySelector('[data-clock] span');
+        if (el) el.textContent = secondsLeft ? secondsLeft + ' mp' : 'Lejárt!';
+        if (!secondsLeft) clearInterval(clock);
+      }, 200);
+    }, 'secondary');
+    return card(h('p', { class: 'question' }, s.question),
+      h('p', { class: 'center' }, 'Írjátok papírra a neveteket és azt a választ, amit szerintetek a többség ír!'),
+      limit ? h('div', { class: 'timer', 'data-clock': true }, face) : null,
+      h('div', { class: 'row mid' }, limit ? startBtn : null,
+        btn('Tollakat le! Válaszok beírása', () => { stopClock(); ui.stage = 'entry'; save(); render(); window.scrollTo(0, 0); }),
+        btn('Kérdés átugrása', () => { stopClock(); ui.drafts = {}; act('eh_host_skip', { p_round: s.round }); }, 'secondary')));
+  }
+
+  function entry(s) {
+    const list = [...room().players].filter(p => p.active);
+    const counter = h('p', { class: 'center note' });
+    const count = () => { counter.textContent = `Beírva: ${list.filter(p => (ui.drafts[p.id] || '').trim()).length} / ${list.length}. Az üresen hagyott sor azt jelenti: nincs válasz.`; };
+    // target: ide ír a gyorsgomb; typing: a félig begépelt sor még nem kap saját gombot
+    let target = null, typing = null;
+    const chips = h('div', { class: 'chiprow' });
+    const quick = h('div', { class: 'quick' },
+      h('p', { class: 'note' }, 'Ismétlődő válasz: kattintson a diák sorába, majd a válasz gombjára.'), chips);
+    const mark = (i) => {
+      target = i;
+      inputs.forEach((el, j) => el.parentElement.classList.toggle('sel', j === i));
+    };
+    const suggest = () => {
+      const found = new Map();
+      inputs.forEach((el, i) => {
+        const text = el.value.replace(/\s+/g, ' ').trim();
+        if (!text || i === typing) return;
+        const key = text.normalize('NFC').toLowerCase();
+        if (!found.has(key)) found.set(key, { text, n: 0 });
+        found.get(key).n++;
+      });
+      quick.hidden = !found.size;
+      chips.replaceChildren(...[...found.values()].map(f => {
+        const chip = btn(`${f.text} (${f.n})`, () => fill(f.text), 'secondary small');
+        chip.addEventListener('mousedown', (e) => e.preventDefault());
+        return chip;
+      }));
+    };
+    // A gomb után a következő üres sor jön, így véletlenül nem ír felül kitöltött sort.
+    const fill = (text) => {
+      const empty = (el) => !el.value.trim();
+      const i = target ?? inputs.findIndex(empty);
+      if (i < 0) return;
+      inputs[i].value = text; ui.drafts[list[i].id] = text; typing = null; count(); save();
+      const next = inputs.slice(i + 1).find(empty) || inputs.find(empty);
+      if (next) next.focus(); else { done.focus(); suggest(); }
+    };
+    const inputs = list.map((p, i) => {
+      const input = h('input', { type: 'text', id: 'a' + i, maxlength: 80, autocomplete: 'off', spellcheck: 'false' });
+      input.value = ui.drafts[p.id] || '';
+      input.addEventListener('focus', () => { typing = null; mark(i); suggest(); input.scrollIntoView({ block: 'nearest' }); });
+      input.addEventListener('input', () => { typing = i; ui.drafts[p.id] = input.value; count(); save(); });
+      input.addEventListener('keydown', (e) => {
+        if (e.key !== 'Enter' || e.isComposing) return;
+        e.preventDefault();
+        (inputs[i + 1] || done).focus();
+      });
+      return input;
+    });
+    count();
+    const record = () => {
+      try {
+        for (const p of list) {
+          const text = (ui.drafts[p.id] || '').trim();
+          if (text) engine.call('eh_submit', { p_token: p.token, p_round: s.round, p_text: text });
+        }
+        host('eh_host_close', { p_round: s.round });
+        ui.stage = 'write';
+      } catch (err) { toast(err.message); }
+      save(); render(); window.scrollTo(0, 0);
+    };
+    const done = btn('Válaszok rögzítése', record, 'big');
+    done.id = 'record';
+    done.addEventListener('focus', () => { typing = null; mark(null); suggest(); });
+    const grid = h('div', { class: 'entry' }, list.map((p, i) => h('div', null, h('label', { for: 'a' + i }, p.nickname), inputs[i])));
+    suggest();
+    return card(h('p', { class: 'question' }, s.question), counter, grid, quick,
+      h('div', { class: 'row' }, done),
+      h('div', { class: 'row' }, btn('Vissza a kérdéshez', () => { ui.stage = 'write'; save(); render(); }, 'secondary')));
+  }
+
+  // A rögzítés visszavonása: a beírt szövegek megmaradnak, a csoportosítás újraindul.
+  function reopen() {
+    const r = room();
+    r.answers = r.answers.filter(a => a.round !== r.round);
+    r.phase = 'answering';
+    ui.stage = 'entry'; selected.clear(); opened.clear();
+    save(); render();
+  }
+
+  function review(s) {
+        const groups = new Map();
+        for (const a of s.answers) { if (!groups.has(a.group)) groups.set(a.group, []); groups.get(a.group).push(a); }
+        const similar = new Map();
+        for (const [g, list] of groups) for (const a of list) if (a.similar) { if (!similar.has(a.similar)) similar.set(a.similar, new Set()); similar.get(a.similar).add(g); }
+        const mergeLabel = () => 'Kijelöltek összevonása' + (selected.size ? ` (${selected.size})` : '');
+        const mergeBtn = btn(mergeLabel(), () => { const g = [...selected]; selected.clear(); act('eh_host_merge', { p_round: s.round, p_groups: g }); }, 'secondary', selected.size < 2);
+        const blocks = [...groups].sort((a, b) => b[1].length - a[1].length).map(([g, list]) => {
+          const hint = list.some(a => similar.has(a.similar) && similar.get(a.similar).size > 1);
+          const shown = list.filter(a => !a.hidden), off = list.length - shown.length;
+          // Csukott sorban is látszik minden eltérő írásmód, hogy semmi ne maradjon ellenőrizetlen
+          const forms = new Map();
+          for (const a of (shown.length ? shown : list)) {
+            const k = a.text.toLocaleLowerCase('hu'), f = forms.get(k) || { text: a.text, n: 0 };
+            f.n++; forms.set(k, f);
+          }
+          const name = [...forms.values()].sort((a, b) => b.n - a.n).map(f => f.text).join(' • ');
+          const box = h('input', { type: 'checkbox', 'aria-label': 'Csoport kijelölése: ' + name, onchange: (e) => {
+            e.target.checked ? selected.add(g) : selected.delete(g);
+            mergeBtn.textContent = mergeLabel(); mergeBtn.disabled = selected.size < 2;
+          } });
+          box.checked = selected.has(g);
+          const detail = h('div', { class: 'detail' }, list.map(a => h('div', { class: 'answer' + (a.hidden ? ' off' : '') },
+            h('span', { class: 'txt' }, a.text, h('small', null, ' – ' + a.nickname)),
+            list.length > 1 ? btn('Külön', () => { selected.clear(); act('eh_host_split', { p_round: s.round, p_answer: a.id }); }, 'secondary small') : null,
+            btn(a.hidden ? 'Visszaállít' : 'Elrejt', () => act('eh_host_hide', { p_round: s.round, p_answer: a.id, p_hidden: !a.hidden }), 'secondary small'))));
+          const toggle = h('button', { type: 'button', class: 'secondary small toggle', 'aria-label': 'Nevek és műveletek: ' + name });
+          const paintToggle = () => {
+            detail.hidden = !opened.has(g);
+            toggle.textContent = opened.has(g) ? '▴' : '▾';
+            toggle.setAttribute('aria-expanded', String(opened.has(g)));
+          };
+          toggle.onclick = () => { opened.has(g) ? opened.delete(g) : opened.add(g); paintToggle(); };
+          paintToggle();
+          return h('div', { class: 'group' },
+            h('header', null, box,
+              h('span', { class: 'forms' + (shown.length ? '' : ' off') }, name,
+                hint ? h('span', { class: 'hint' }, 'hasonló') : null,
+                off ? h('span', { class: 'hint hidden-count' }, `elrejtve: ${off}`) : null),
+              h('span', { class: 'num' }, `${shown.length} fő`), toggle),
+            detail);
+        });
+    return card(h('p', { class: 'question' }, s.question),
+      h('p', { class: 'note' }, 'Az azonos jelentésű válaszokat (és az elgépeléseket) jelölje ki, majd vonja össze. A nevek a ▾ gombbal nyithatók le.'),
+      blocks.length ? blocks : h('p', null, 'Nem érkezett válasz.'),
+      h('div', { class: 'actions' }, mergeBtn,
+        btn('Jóváhagyás és pontozás', () => { ui.drafts = {}; act('eh_host_approve', { p_round: s.round }); window.scrollTo(0, 0); })),
+      h('div', { class: 'row' }, btn('Vissza a beíráshoz', reopen, 'secondary'),
+        btn('Kör törlése', () => { ui.drafts = {}; act('eh_host_skip', { p_round: s.round }); }, 'secondary')));
+  }
+
+  function outcome(s) {
+    const out = [];
+    if (s.phase === 'finished') out.push(h('h2', { class: 'center winner' }, s.end_reason === 'stopped' ? 'A játék lezárva (hivatalos győztes nélkül).' : s.winners.length ? '🎉 Győztes: ' + s.winners.join(', ') : 'Nincs jogosult győztes.'));
+    if (s.round) {
+      const parts = [h('p', { class: 'question' }, s.question || '')];
+      if (s.result && s.result.status === 'invalid') parts.push(h('p', { class: 'center' }, '4-nél kevesebb érvényes válasz: nincs pont, a bárány nem mozdul, a kör nem számít.'));
+      if (s.result && s.result.status === 'skipped') parts.push(h('p', { class: 'center' }, 'A kör pontozás nélkül zárult.'));
+      const bars = resultBars(s.groups);
+      parts.push(h('div', { class: bars.length > 6 ? 'cols' : false }, bars));
+      const owner = s.players.find(p => p.sheep);
+      if (s.result && s.result.sheep_moved && owner) parts.push(sheep(true), h('p', { class: 'sub sheep-note' }, 'A lila bárány új gazdája: ' + owner.nickname));
+      out.push(card(...parts));
+    }
+    return out;
+  }
+
+  /* --- Fő nézet --- */
+  function render() {
+    if (!ui.token) { panel = null; return setup(); }
+    const s = state();
+    const y = window.scrollY;
+    const top = [h('p', { class: 'sub' }, `${MODES[s.mode]} • ${s.round}. kérdés • érvényes körök: ${s.valid_rounds}`)];
+    if (s.phase === 'answering') top.push(ui.stage === 'entry' ? entry(s) : writing(s));
+    else if (s.phase === 'review') top.push(review(s));
+    else top.push(...outcome(s));
+    if (!panel) {
+      panel = questionPanel(async (round, q) => {
+        ui.stage = 'write'; ui.drafts = {}; selected.clear(); opened.clear();
+        act('eh_host_next', { p_round: round, p_qid: q.id, p_question: q.text });
+        window.scrollTo(0, 0);
+      });
+    }
+    const bottom = [];
+    if (['lobby', 'result', 'finished'].includes(s.phase)) bottom.push(scoreboard(s));
+    bottom.push(h('div', { class: 'row end' },
+      s.phase !== 'finished' ? btn('Játék befejezése', async () => { if (await ask('Biztosan befejezi a játékot?')) { stopClock(); act('eh_host_end', {}); } }, 'secondary small') : null,
+      btn('Új játék (a mostani törlődik)', async () => {
+        if (!await ask('A pontok és a válaszok törlődnek. A névsor megmarad az előkészítő képernyőn, ott törölhető. Folytatja?')) return;
+        stopClock(); engine = createEngine(() => 0); ui = { token: null, stage: 'write', drafts: {} };
+        store.del(KEY); selected.clear(); opened.clear(); render(); window.scrollTo(0, 0);
+      }, 'secondary small')));
+    app.replaceChildren(h('div', null, top), panel.el, h('div', null, bottom));
+    panel.update(s);
+    window.scrollTo(0, y);
+  }
+
+  restore();
+  render();
+})();
+
+</script>
+</body>
+</html>
