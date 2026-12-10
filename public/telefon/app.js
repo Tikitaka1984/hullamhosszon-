@@ -109,6 +109,16 @@
   }
 
   /* ---------------- Diák ---------------- */
+  // Rövid szabályismertető a diákoknak (saját megfogalmazás)
+  const rules = (open) => h('details', { class: 'card rules', open: !!open },
+    h('summary', null, 'Így játssz'),
+    h('ol', null,
+      h('li', null, 'Minden körben kapsz egy kérdést. Titokban írj be egy rövid választ.'),
+      h('li', null, 'A cél: azt írd, amit szerinted a legtöbben. Ha a legnagyobb egyező csoportban vagy (legalább ketten), +1 pont jár.'),
+      h('li', null, 'Ha te vagy az egyetlen, aki egyedi választ adott, megkapod a lila bárányt. Pontot gyűjthetsz vele, de amíg nálad van, nem nyerhetsz.'),
+      h('li', null, 'A bárányt akkor veszíted el, ha egy későbbi körben valaki más lesz az egyetlen kilógó válasz adója.'),
+      h('li', null, 'Nyerni bárány nélkül lehet: klasszikus módban az egyedüli éllovas 8 ponttól, az 5 vagy 10 körös módban a végén a legtöbb pontot gyűjtő játékos nyer.')),
+    h('p', { class: 'note' }, 'A tanár a hasonló válaszokat egy csoportba vonhatja össze.'));
   function playerJoin() {
     stop();
     const code = h('input', { type: 'text', id: 'code', maxlength: 6, autocapitalize: 'characters', autocomplete: 'off', value: new URLSearchParams(location.search).get('szoba') || '' });
@@ -127,6 +137,7 @@
         h('label', { for: 'code' }, 'Szobakód'), code,
         h('label', { for: 'nick' }, 'Becenév (ne a teljes neved!)'), nick,
         h('div', { class: 'row' }, btn))),
+      rules(false),
       h('p', { class: 'center note' }, h('a', { href: '#tanar' }, 'Tanári belépés')));
   }
 
@@ -136,6 +147,7 @@
       if (s.sheep) out.push(card(sheep(true), h('p', { class: 'center' }, h('strong', null, 'Nálad van a lila bárány!'), ' Gyűjthetsz pontot, de amíg nálad van, nem nyerhetsz.')));
       if (s.phase === 'lobby') {
         out.push(card(h('p', { class: 'center' }, 'Bent vagy! Várjuk, hogy induljon a játék.')));
+        out.push(rules(true));
       } else if (s.phase === 'answering') {
         const parts = [wave(), h('div', { class: 'timer' }, h('span', { 'data-timer': true })), h('p', { class: 'question' }, s.question)];
         if (s.my_answer != null) {
