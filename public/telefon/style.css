@@ -79,3 +79,7 @@ body.wide .qr svg{width:min(34vh,320px);height:auto}
 .rules summary{font-weight:800;font-size:1.15rem;min-height:44px;display:flex;align-items:center;cursor:pointer}
 .rules ol{margin:8px 0;padding-left:1.3em}
 .rules li{margin:6px 0}
+.sheepbar{display:flex;align-items:center;justify-content:center;gap:12px;background:#fff;border:3px solid var(--ink);border-radius:999px;box-shadow:0 4px 0 var(--ink);padding:6px 18px;margin:12px 0;font-weight:700;overflow-wrap:anywhere}
+.sheepbar .sheep{display:block;flex:none;width:44px;height:auto;margin:0}
+body.wide .sheepbar{font-size:1.6rem;padding:8px 26px}
+body.wide .sheepbar .sheep{width:64px}

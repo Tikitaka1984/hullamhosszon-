@@ -14,6 +14,7 @@ function createEngine(now = () => Date.now()) {
     return [null, null];
   };
   const current = (r) => r.answers.filter(a => a.round === r.round && r.players.some(p => p.id === a.player && p.active));
+  const sheepHolder = (r) => (r.players.find(p => p.id === r.sheep && p.active) || {}).nickname || null;
   const winnerNames = (r) => r.players.filter(p => r.winners.includes(p.id)).map(p => p.nickname).sort();
   const remaining = (r) => Math.max(0, Math.ceil((r.deadline - now()) / 1000)) || 0;
   const groupBy = (list) => { const m = new Map(); for (const a of list) { if (!m.has(a.group)) m.set(a.group, []); m.get(a.group).push(a); } return m; };
@@ -142,12 +143,13 @@ function createEngine(now = () => Date.now()) {
       if ((ph === 'result' || ph === 'finished') && a && r.result && r.result.status !== 'skipped') {
         mine = a.hidden ? { hidden: true } : { hidden: false, count: current(r).filter(x => x.group === a.group && !x.hidden).length, point: a.awarded };
       }
-      return { nickname: p.nickname, score: p.score, sheep: p.id === r.sheep, phase: ph, round: r.round, question: r.question, result: r.result,
+      return { nickname: p.nickname, score: p.score, sheep: p.id === r.sheep, sheep_holder: sheepHolder(r), phase: ph, round: r.round, question: r.question, result: r.result,
         remaining: remaining(r), my_answer: a ? a.body : null, mine, end_reason: r.endReason, winners: winnerNames(r), won: r.winners.includes(p.id) };
     },
     eh_display_state({ p_token }) {
       const r = rooms.find(x => x.display === p_token) || fail('NINCS_SZOBA'), ph = phaseOf(r);
       return { code: r.code, phase: ph, round: r.round, question: r.question, result: r.result, end_reason: r.endReason, winners: winnerNames(r),
+        sheep_holder: sheepHolder(r),
         remaining: remaining(r), player_count: active(r).length, nicknames: ph === 'lobby' ? active(r).map(p => p.nickname) : [],
         answered: current(r).length, groups: showGroups(r, ph) };
     }

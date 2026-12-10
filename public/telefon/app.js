@@ -36,6 +36,11 @@
     return d.firstChild;
   };
   const card = (...k) => h('section', { class: 'card' }, ...k);
+  // A lila bárány aktuális gazdája (kivetítő, diák és tanári nézet)
+  const sheepBar = (name) => {
+    const ic = sheep();
+    return h('div', { class: 'sheepbar' }, ic, h('span', null, name ? ['A lila bárány most itt van: ', h('strong', null, name)] : 'A lila bárány még senkinél nincs.'));
+  };
   const wave = () => {
     const d = document.createElement('div');
     d.innerHTML = '<svg class="wave" viewBox="0 0 342 40" aria-hidden="true"><path d="M3 20Q21 0 45 20T87 20T129 20T171 20T213 20T255 20T297 20T339 20" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"/></svg>';
@@ -145,6 +150,7 @@
     poll(() => rpc('eh_player_state', { p_token: token }), (s, refresh) => {
       const out = [h('div', { class: 'who' }, h('strong', null, s.nickname), h('span', { class: 'pill' }, `${s.score} pont`))];
       if (s.sheep) out.push(card(sheep(true), h('p', { class: 'center' }, h('strong', null, 'Nálad van a lila bárány!'), ' Gyűjthetsz pontot, de amíg nálad van, nem nyerhetsz.')));
+      if (!s.sheep && s.phase !== 'lobby') out.push(sheepBar(s.sheep_holder));
       if (s.phase === 'lobby') {
         out.push(card(h('p', { class: 'center' }, 'Bent vagy! Várjuk, hogy induljon a játék.')));
         out.push(rules(true));
@@ -308,6 +314,7 @@
       const displayUrl = baseUrl() + '#kivetito=' + s.display_token;
       const out = [h('p', { class: 'sub' }, `Szoba: ${s.code} • ${MODES[s.mode]} • ${s.round}. kérdés • érvényes körök: ${s.valid_rounds}`),
         h('p', { class: 'center' }, h('a', { href: displayUrl, target: '_blank', rel: 'noopener' }, 'Kivetítő megnyitása új ablakban'))];
+      if (s.phase !== 'lobby') out.push(sheepBar((s.players.find(p => p.sheep) || {}).nickname));
 
       if (s.phase === 'lobby') {
         out.push(card(h('div', { class: 'code' }, s.code),
@@ -396,6 +403,7 @@
     document.body.classList.add('wide');
     poll(() => rpc('eh_display_state', { p_token: token }), (s) => {
       const out = [];
+      if (s.phase !== 'lobby') out.push(sheepBar(s.sheep_holder));
       if (s.phase === 'lobby') {
         const url = baseUrl() + '?szoba=' + s.code;
         const qr = window.qrcode(0, 'M'); qr.addData(url); qr.make();
@@ -413,7 +421,7 @@
         const bars = resultBars(s.groups);
         parts.push(h('div', { class: bars.length > 6 ? 'cols' : false }, bars));
         out.push(card(...parts));
-        if (s.result && s.result.sheep_moved) out.push(sheep(true), h('p', { class: 'sub' }, 'A lila bárány új gazdához került!'));
+        if (s.result && s.result.sheep_moved) out.push(sheep(true), h('p', { class: 'sub' }, 'A lila bárány új gazdához került' + (s.sheep_holder ? ': ' + s.sheep_holder : '') + '!'));
       }
       app.replaceChildren(...out);
     }, () => { app.replaceChildren(...title(), card(h('p', { class: 'center' }, 'Ez a szoba már nem létezik.'))); }, 1500);

@@ -34,6 +34,11 @@
     return d.firstChild;
   };
   const card = (...k) => h('section', { class: 'card' }, ...k);
+  // A lila bárány aktuális gazdája (kivetítő, diák és tanári nézet)
+  const sheepBar = (name) => {
+    const ic = sheep();
+    return h('div', { class: 'sheepbar' }, ic, h('span', null, name ? ['A lila bárány most itt van: ', h('strong', null, name)] : 'A lila bárány még senkinél nincs.'));
+  };
   const wave = () => {
     const d = document.createElement('div');
     d.innerHTML = '<svg class="wave" viewBox="0 0 342 40" aria-hidden="true"><path d="M3 20Q21 0 45 20T87 20T129 20T171 20T213 20T255 20T297 20T339 20" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"/></svg>';

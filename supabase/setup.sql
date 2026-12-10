@@ -414,6 +414,7 @@ begin
   end if;
   return jsonb_build_object(
     'nickname', p.nickname, 'score', p.score, 'sheep', p.id is not distinct from r.sheep,
+    'sheep_holder', (select x.nickname from hh.players x where x.id = r.sheep and x.active),
     'phase', ph, 'round', r.round_no, 'question', r.question, 'result', r.result,
     'remaining', greatest(0, ceil(extract(epoch from r.deadline - now()))),
     'my_answer', a.body, 'mine', mine, 'end_reason', r.end_reason,
@@ -432,6 +433,7 @@ begin
   return jsonb_build_object(
     'code', r.code, 'phase', ph, 'round', r.round_no, 'question', r.question,
     'result', r.result, 'end_reason', r.end_reason, 'winners', hh.winner_names(r),
+    'sheep_holder', (select x.nickname from hh.players x where x.id = r.sheep and x.active),
     'remaining', greatest(0, ceil(extract(epoch from r.deadline - now()))),
     'player_count', (select count(*) from hh.players where room_id = r.id and active),
     'nicknames', case when ph = 'lobby' then

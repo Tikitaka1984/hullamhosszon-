@@ -29,6 +29,7 @@ const words=['alma','Alma','alma!','körte','korte','szilva',' Szilva ','dió','
       s=await state();assert.deepStrictEqual(norm(s[1]),norm(s[0]),`játék ${g}, kör ${k}`);rounds++;
       for(let i=0;i<n;i++){const v=await both((b,r)=>b('eh_player_state',{p_token:r.p[i]}));
         for(const x of v)x.remaining=0;assert.deepStrictEqual(v[1],v[0],`diáknézet ${g}/${k}/${i}`);}
+      {const v=await both((b,r)=>b('eh_display_state',{p_token:r.display_token}));for(const x of v){x.remaining=0;x.code=0;x.groups=x.groups.map(g=>JSON.stringify([g.label,g.count,g.point])).sort();}assert.deepStrictEqual(v[1],v[0],`kivetítő ${g}/${k}`);}
     }
     await sql('eh_host_delete',{p_token:R[0].host_token});
   }
