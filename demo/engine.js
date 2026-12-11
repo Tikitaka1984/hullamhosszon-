@@ -149,6 +149,7 @@ function createEngine(now = () => Date.now()) {
     eh_display_state({ p_token }) {
       const r = rooms.find(x => x.display === p_token) || fail('NINCS_SZOBA'), ph = phaseOf(r);
       return { code: r.code, phase: ph, round: r.round, question: r.question, result: r.result, end_reason: r.endReason, winners: winnerNames(r),
+        winner_score: r.players.find(p => r.winners.includes(p.id))?.score ?? null,
         sheep_holder: sheepHolder(r),
         remaining: remaining(r), player_count: active(r).length, nicknames: ph === 'lobby' ? active(r).map(p => p.nickname) : [],
         answered: current(r).length, groups: showGroups(r, ph) };

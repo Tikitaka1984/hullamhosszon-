@@ -432,6 +432,7 @@ begin
   ph := hh.eff_phase(r);
   return jsonb_build_object(
     'code', r.code, 'phase', ph, 'round', r.round_no, 'question', r.question,
+    'winner_score', (select max(score) from hh.players where id = any(r.winners)),
     'result', r.result, 'end_reason', r.end_reason, 'winners', hh.winner_names(r),
     'sheep_holder', (select x.nickname from hh.players x where x.id = r.sheep and x.active),
     'remaining', greatest(0, ceil(extract(epoch from r.deadline - now()))),

@@ -57,10 +57,26 @@
   }
   const numbered = (n) => Array.from({ length: n }, (_, i) => `${i + 1}. diák`).join('\n');
 
+  function home() {
+    screen('home');
+    const paper=btn('',setup,'launch');
+    paper.append(icon('paper'),'Tantermi játék');
+    const phone=h('a',{class:'launch phone',href:'telefon/'},icon('phone'),'Telefonos játék');
+    app.replaceChildren(h('section',{class:'hero'},
+      h('div',{class:'intro'},h('h1',null,logo()),
+        h('p',{class:'lead'},'Találjátok el, mit ír a többség!')),
+      hostFigure(),
+      h('div',{class:'choices'},h('div',{class:'launches'},paper,/^https?:$/.test(location.protocol)?phone:null),
+        h('p',{class:'meta'},icon('users'),'4–40 játékos',h('i'),'Egyéni játék'))));
+    window.scrollTo(0,0);
+  }
+
+  const warning = text => h('p',{class:'warning'},text || 'Tanári nézet • Most takarja el a kivetítést!');
   function setup() {
+    screen('setup',control('Vissza a főképernyőre','back',home));
     store.del('eh_names'); // a korábbi, csapatos változat névsora
     const count = h('input', { type: 'number', id: 'count', min: '4', max: '40', step: '1', inputmode: 'numeric', value: '25' });
-    const names = h('textarea', { id: 'names', rows: '10', placeholder: 'Anna\nBence\nCsilla\nDávid' });
+    const names = h('textarea', { id: 'names', rows: '6', placeholder: 'Anna\nBence\nCsilla\nDávid' });
     names.value = roster;
     const tally = h('p', { class: 'note', id: 'tally' });
     const recount = () => { tally.textContent = `Beírt diákok: ${names.value.split('\n').filter(n => n.trim()).length} (4–40 lehet)`; };
@@ -86,14 +102,8 @@
       toastBox.hidden = true;
       save(); render(); window.scrollTo(0, 0);
     };
-    app.replaceChildren(...title(),
-      card(h('h2', null, 'Így játsszátok'),
-        h('ol', null,
-          h('li', null, 'A kérdés megjelenik a kivetített képernyőn.'),
-          h('li', null, 'Minden diák egyénileg játszik: papírra írja a nevét és a válaszát.'),
-          h('li', null, '„Tollakat le!” Ezután a tanár beírja a válaszokat.'),
-          h('li', null, 'A program csoportosít. Pontot a legalább kétfős, egyedül legnagyobb csoport tagjai kapnak.'),
-          h('li', null, 'Ha pontosan egy válasz egyedi, annak adója kapja a lila bárányt. Akinél a bárány van, nem nyerhet.'))),
+    app.replaceChildren(h('h1',null,'Tantermi játék'),
+      h('div',{class:'setupGrid'},
       card(h('h2', null, 'Diákok'),
         h('label', { for: 'names' }, 'Névsor, soronként egy diák (keresztnév vagy becenév, ne teljes név)'), names,
         tally,
@@ -105,7 +115,7 @@
         h('label', { for: 'mode' }, 'Játékhossz'), mode,
         h('p', { class: 'note' }, 'Egész osztállyal a 10 vagy 5 körös játék ajánlott: 8 pontig játszva sok lehet a holtverseny.'),
         h('label', { for: 'secs' }, 'Gondolkodási idő'), secs,
-        h('div', { class: 'row' }, btn('Játék létrehozása', create, 'big'))));
+        h('div', { class: 'row' }, btn('Játék létrehozása', create, 'big')))));
   }
 
   /* --- Részek --- */
@@ -114,31 +124,33 @@
     const tables = [];
     for (let i = 0; i < s.players.length; i += per) {
       tables.push(h('table', null, h('tbody', null, s.players.slice(i, i + per).map(p => h('tr', null,
-        h('td', null, p.nickname + (p.sheep ? ' 🐑' : '')), h('td', null, p.score + ' pont'))))));
+        h('td', null, p.nickname, p.sheep ? sheep('pass') : null), h('td', null, p.score + ' pont'))))));
     }
-    return card(h('h2', null, 'Állás'), h('div', { class: 'scores' }, tables));
+    return card(h('h2', null, s.round?'Ranglista':'Játékosok ('+s.players.length+')'), h('div', { class: 'scores' }, tables));
   }
 
   function writing(s) {
     const limit = room().seconds;
-    const face = h('span', null, (secondsLeft ?? limit) + ' mp');
+    const dial=timer(true);
+    const face=dial.firstChild;
+    tickClock(face,secondsLeft ?? limit);
     const startBtn = btn('Visszaszámlálás indítása', () => {
       clearInterval(clock);
-      secondsLeft = limit; face.textContent = limit + ' mp';
+      tickClock(face,limit);
+      startBtn.textContent='Időmérő újraindítása';
       const end = Date.now() + limit * 1000;
       clock = setInterval(() => {
         secondsLeft = Math.max(0, Math.ceil((end - Date.now()) / 1000));
-        const el = document.querySelector('[data-clock] span');
-        if (el) el.textContent = secondsLeft ? secondsLeft + ' mp' : 'Lejárt!';
+        tickClock(face,secondsLeft);
         if (!secondsLeft) clearInterval(clock);
       }, 200);
     }, 'secondary');
-    return card(h('p', { class: 'question' }, s.question),
-      h('p', { class: 'center' }, 'Írjátok papírra a neveteket és azt a választ, amit szerintetek a többség ír!'),
-      limit ? h('div', { class: 'timer', 'data-clock': true }, face) : null,
-      h('div', { class: 'row mid' }, limit ? startBtn : null,
+    const stage=questionStage(s,limit?dial:null,h('p',null,'Írjátok papírra a neveteket és a többségnek tippelt választ!'));
+    stage.append(h('div', { class: 'row mid' }, limit ? startBtn : null,
         btn('Tollakat le! Válaszok beírása', () => { stopClock(); ui.stage = 'entry'; save(); render(); window.scrollTo(0, 0); }),
-        btn('Kérdés átugrása', () => { stopClock(); ui.drafts = {}; act('eh_host_skip', { p_round: s.round }); }, 'secondary')));
+        btn('Kérdés átugrása', () => { stopClock(); ui.drafts = {}; act('eh_host_skip', { p_round: s.round }); }, 'secondary')),
+        h('p',{class:'center note'},'A válaszok beírása előtt takarja el a kivetítést!'));
+    return stage;
   }
 
   function entry(s) {
@@ -233,31 +245,23 @@
         btn('Kör törlése', () => { ui.drafts = {}; act('eh_host_skip', { p_round: s.round }); }, 'secondary')));
   }
 
-  function outcome(s) {
-    const out = [];
-    if (s.phase === 'finished') out.push(h('h2', { class: 'center winner' }, s.end_reason === 'stopped' ? 'A játék lezárva (hivatalos győztes nélkül).' : s.winners.length ? '🎉 Győztes: ' + s.winners.join(', ') : 'Nincs jogosult győztes.'));
-    if (s.round) {
-      const parts = [h('p', { class: 'question' }, s.question || '')];
-      if (s.result && s.result.status === 'invalid') parts.push(h('p', { class: 'center' }, '4-nél kevesebb érvényes válasz: nincs pont, a bárány nem mozdul, a kör nem számít.'));
-      if (s.result && s.result.status === 'skipped') parts.push(h('p', { class: 'center' }, 'A kör pontozás nélkül zárult.'));
-      const bars = resultBars(s.groups);
-      parts.push(h('div', { class: bars.length > 6 ? 'cols' : false }, bars));
-      const owner = s.players.find(p => p.sheep);
-      if (s.result && s.result.sheep_moved && owner) parts.push(sheep(true), h('p', { class: 'sub sheep-note' }, 'A lila bárány új gazdája: ' + owner.nickname));
-      out.push(card(...parts));
-    }
-    return out;
-  }
-
   /* --- Fő nézet --- */
+  let previous='';
   function render() {
-    if (!ui.token) { panel = null; return setup(); }
+    if (!ui.token) { panel = null; previous=''; return setup(); }
     const s = state();
-    const y = window.scrollY;
-    const top = [h('p', { class: 'sub' }, `${MODES[s.mode]} • ${s.round}. kérdés • érvényes körök: ${s.valid_rounds}`)];
-    if (s.phase === 'answering') top.push(ui.stage === 'entry' ? entry(s) : writing(s));
-    else if (s.phase === 'review') top.push(review(s));
-    else top.push(...outcome(s));
+    const y = window.scrollY, key=s.round+s.phase;
+    const writingNow=s.phase==='answering' && ui.stage!=='entry';
+    const onAir=writingNow || ['result','finished'].includes(s.phase);
+    screen(onAir?'paper':'desk');
+    const top = [];
+    if (!onAir) top.push(warning());
+    if (s.phase === 'answering') {
+      top.push(writingNow ? writing(s) : entry(s));
+      if (writingNow && previous && key!==previous) play(s.round===1?'start':'round');
+    } else if (s.phase === 'review') top.push(review(s));
+    else if (s.phase !== 'lobby') top.push(results(s,!!previous && previous!==key));
+    previous=key;
     if (!panel) {
       panel = questionPanel(async (round, q) => {
         ui.stage = 'write'; ui.drafts = {}; selected.clear(); opened.clear();
@@ -274,11 +278,21 @@
         stopClock(); engine = createEngine(() => 0); ui = { token: null, stage: 'write', drafts: {} };
         store.del(KEY); selected.clear(); opened.clear(); render(); window.scrollTo(0, 0);
       }, 'secondary small')));
-    app.replaceChildren(h('div', null, top), panel.el, h('div', null, bottom));
+    const teacher=h('div',null,panel.el);
+    if(s.phase==='result') {
+      const toggle=btn('Tanári előnézet megnyitása',()=>{
+        teacher.hidden=!teacher.hidden;
+        toggle.textContent=!teacher.hidden?'Előnézet elrejtése':'Tanári előnézet megnyitása';
+        if(!teacher.hidden) teacher.scrollIntoView({block:'nearest'});
+      },'secondary');
+      teacher.hidden=true;
+      top.push(h('div',{class:'row mid'},toggle,h('span',{class:'note'},'Megnyitás előtt takarja el a kivetítést!')));
+    }
+    app.replaceChildren(h('div', null, top), teacher, h('div', null, bottom));
     panel.update(s);
     window.scrollTo(0, y);
   }
 
   restore();
-  render();
+  if(ui.token) render(); else home();
 })();

@@ -1,4 +1,6 @@
-# Egy hullámhosszon!
+# Egy hullámhosszon! 2.0 – TV Show Edition
+
+![A játék nyitóképe](docs/tv/nyitokep.jpg)
 
 Két változat található a tárolóban, mindkettő ugyanazon a címen érhető el:
 
@@ -6,6 +8,36 @@ Két változat található a tárolóban, mindkettő ugyanazon a címen érhető
 |---|---|---|---|
 | **Tantermi** (egy eszköz, papíralapú válaszok) | `/` | `tanterem/`, `demo/engine.js`, `web/questions.js` | Statikus oldal, adatbázis nélkül |
 | **Telefonos** (szobakód, a diákok saját telefonon játszanak) | `/telefon/` | `web/`, `supabase/setup.sql` | Supabase-adatbázist használ |
+
+## Indítás és vetítés
+
+A **Játékszabály** gomb a nyitóképernyőn érhető el. A játékban 4–40 játékos indulhat egyénileg. A játékhossz 5 vagy 10 érvényes kör, illetve klasszikus játék 8 pontig.
+
+**Papírral** nyissa meg a `tanterem/egy-hullamhosszon-tantermi.html` fájlt vagy válassza a főoldalon a **Tantermi játék** gombot. A letöltött fájl tartalmazza a grafikát, a betűket, a motort és a 349 kérdést. Fájlba mentve, internet nélkül is játszható. A telefonos gomb az internetes kiadásban jelenik meg.
+
+1. Adjon meg egy névsort, vagy készítsen számozott listát. Takarja el a kivetítést a névsor, az előnézet és a moderálás idejére.
+2. Válasszon kategóriát, ha szükséges, a **Másik kérdés** gombbal válasszon újat. A **Játék indítása** az előnézetben látható kérdést indítja. Saját kérdéseknél a megadott sorrend érvényes.
+3. Vetítse ki a kérdést, és igény szerint indítsa el a visszaszámlálást. A papíros időmérő jelzésként működik. Lejárata után is rögzíthetők válaszok.
+4. A **Tollakat le!** gomb használata előtt takarja el a képet. Az Enter a következő sorra visz. Az ismétlődő válasz gyorsgombja kitölti a kijelölt sort és a következő üres mezőre lép.
+5. Ellenőrzés és jóváhagyás után újra vetíthető az eredmény és a ranglista. A következő kérdés a **Tanári előnézet megnyitása** gomb mögött marad.
+
+**Telefonnal** a `/telefon/` címen a diákok, a `/telefon/#tanar` címen a tanár lép be. A tanári nézetből külön kivetítőablak nyitható. A diákok beolvashatják az ott látható QR-kódot. A jóváhagyásig a kivetítő a kérdést és a várakozást mutatja. A még el nem indított kérdés a tanári böngészőben marad.
+
+**Hang és mozgás.** A hang minden ablakban kikapcsolva indul. A hangszóró gombot csak abban az ablakban kapcsolja be, amelyből hallani szeretné a jelzéseket. A rövid hangokat a böngésző állítja elő. A felfedés az **Átugrás** gombbal befejezhető. A rendszer csökkentett mozgás beállításával az eredmények azonnal látszanak.
+
+**Mentés.** A tantermi játék, a névsor és a saját kérdések az adott böngésző tárhelyét használják. A frissítés utáni visszaállításhoz engedélyezni kell a helyi tárolást. A mobilos válaszpiszkozat az adott lapon, játékosonként és körönként külön tárolódik a munkamenetben. A szerver csak küldéskor kapja meg.
+
+## Frissítés 2.0-ra
+
+1. A meglévő Supabase-projekt SQL Editorában futtassa a `supabase/setup.sql` **`create or replace function public.eh_display_state`** kezdetű blokkját a hozzá tartozó `end $$;` sorral együtt. A függvény `winner_score` mezője az azonos pontszámú győztesek közös pontértékét adja vissza. A régi függvénnyel is megjelennek a nevek, de a külön kivetítőn hiányzik a győztes pontszáma. A táblák, a jogosultságok és a jelmondat változatlanok.
+2. A meglévő statikus telepítésben a `public/` tartalmát egyben frissítse. A tantermi kiadáshoz önmagában elegendő az új HTML-fájl.
+3. Óra előtt próbáljon ki egy szobát QR-kódos csatlakozással és egy próbakörrel. A próbaszobát utána törölje.
+
+## Fejlesztés
+
+A `web/studio.js` tartalmazza a logót, az ikonokat, a stúdiót és a karakter nyolc állapotát. A karakter neve a fájl eleji `name` értékkel módosítható. A megosztott megjelenítési logika a `web/app.js` és a `web/style.css` fájlban található. A tantermi és a demóváltozat építőszkriptje ezeket is felhasználja.
+
+![Hullám Bandi nyolc állapota](docs/tv/bandi.jpg)
 
 A közzétett oldalak előállítása a forrásból (a Vercel nem fordít, a `public/` mappát szolgálja ki):
 
@@ -22,7 +54,7 @@ Saját névvel és grafikával készült, a Csordaszellem (Herd Mentality) társ
 
 ---
 
-# Egy hullámhosszon! – egyszerű online változat (v0.1)
+## Telefonos változat
 
 Telefonos, szobakódos osztályjáték: **tanári felület, kivetítő, diáknézet**.
 Diákregisztráció nincs. A pontozás a szerveren (adatbázisban) fut.
@@ -32,12 +64,12 @@ Diákregisztráció nincs. A pontozás a szerveren (adatbázisban) fut.
 |---|---|
 | `web/` | A weboldal (ezt kell közzétenni; fordítás nem kell) |
 | `web/config.js` | **Itt kell megadni** a két nyilvános Supabase-adatot |
-| `web/questions.js` | 230 kérdés, szabadon szerkeszthető |
+| `web/questions.js` | 349 kérdés 23 kategóriában, szabadon szerkeszthető |
 | `supabase/setup.sql` | Adatbázis és játékszabályok |
 | `tests/` | Automatikus tesztek (a játékhoz nem szükségesek) |
 
 ## Beállítás
-### 1. Adatbázis (Supabase)
+### 1. Adatbázis (Supabase, kizárólag új telepítéshez)
 1. A supabase.com oldalon hozzon létre **új, külön projektet** (EU-s régió javasolt).
 2. **SQL Editor** → illessze be a `supabase/setup.sql` teljes tartalmát → **Run**.
 3. Új lekérdezésben, saját (legalább 12 karakteres, máshol nem használt) jelmondattal:
@@ -58,7 +90,7 @@ A `web/` mappa **tartalmát** töltse fel egy statikus tárhelyre, például:
 Helyi fájlként (dupla kattintással) megnyitva a diákok telefonja nem éri el.
 
 ## Használat órán
-1. Tanár: `https://…/#tanar` → jelmondat, játékhossz, válaszidő → **Új szoba**.
+1. Tanár: `https://…/telefon/#tanar` → jelmondat, játékhossz, válaszidő → **Új szoba**.
 2. **Kivetítő megnyitása új ablakban** → ezt az ablakot húzza a projektorra.
    A Windows kijelzőmódja **„Kiterjesztés”** legyen, ne „Tükrözés” (Win+P): a tanári képernyőn nevek és nyers válaszok látszanak.
    Ha nem tud kiterjeszteni, moderálás idején takarja le a projektort.
@@ -80,7 +112,7 @@ Helyi fájlként (dupla kattintással) megnyitva a diákok telefonja nem éri el
 - A kis- és nagybetű, valamint a felesleges szóköz eltérése automatikusan összevonódik. Az ékezet- és írásjeleltérést a program csak jelzi („hasonló”), a döntés a tanáré.
 
 ## Ami ebből az egyszerű változatból kimaradt
-Szünet gomb, állítható későn csatlakozás, becenév átírása (eltávolítani lehet), avatar, hang, a beépített kérdésbank szerkesztőfelülete, fájlimport és -export, jóváhagyott eredmény utólagos javítása.
+Szünet gomb, állítható későn csatlakozás, becenév átírása (eltávolítani lehet), avatar, a beépített kérdésbank szerkesztőfelülete, fájlimport és -export, jóváhagyott eredmény utólagos javítása.
 
 ## Korlátok, adatkezelés
 - Nincs hívásszám-korlátozás: a szobakód-találgatás és a jelmondat tömeges próbálgatása ellen csak a kód véletlenszerűsége, a hosszú jelmondat és hibás jelmondatnál 1 mp késleltetés véd.
@@ -96,6 +128,23 @@ PostgreSQL 16, Node 18+ (`pg` csomag), Python + Playwright szükséges.
 `tests/startdb.sh` → `setup.sql` futtatása → `select hh.set_teacher_password('teszt-jelmondat-123');` →
 `PGHOST=/tmp PGPORT=5499 node tests/devserver.js` → másik ablakban ugyanezekkel `node tests/api.test.js`, majd `python tests/e2e.py`.
 **A tesztjelmondatot éles projektben ne használja.**
+
+A szerver elindítása után a további ellenőrzések futtathatók az alábbi parancsokkal. Az SQL-tesztekhez csak elkülönített, helyi tesztkörnyezetet használjon.
+
+```sh
+PGHOST=/tmp PGPORT=5499 node tests/parity.test.js
+python3 tests/e2e_own.py
+python3 tests/tv_show.py /tmp/eh-tv
+python3 tanterem/test.py
+python3 demo/build.py
+python3 demo/test_demo.py
+python3 demo/test_count.py
+python3 demo/test_moderation.py
+python3 demo/test_newq.py
+python3 demo/test_own.py
+```
+
+A `tests/tv_show.py` Playwrighttal ellenőrzi a kivetítőt, a tanári előnézetet, a mobilos piszkozatot, a csökkentett mozgást és az offline indítást. A 9, 12, 30 és 40 fős szimulációk egy diákböngészőt és további API-játékosokat használnak. A képeket a megadott mappába írja.
 
 ## Harmadik féltől származó kód
 - Betűtípus: Bricolage Grotesque (SIL OFL 1.1), `web/fonts/`; a licenc: `web/fonts/OFL.txt`. A `fonts` mappát is fel kell tölteni a tárhelyre.

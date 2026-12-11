@@ -17,7 +17,14 @@ def serve(route, req, sandbox):
     else:
         fontstub.other(route, req)
 
+def show_preview(f):
+    toggle = f.get_by_role('button', name='Tanári előnézet megnyitása')
+    if toggle.count():
+        expect(f.locator('#qsource')).to_be_hidden()
+        toggle.click()
+
 def start_round(f):
+    show_preview(f)
     f.get_by_role('button', name=__import__('re').compile('^(Játék indítása|Következő kérdés)$')).click()
 
 def enter(f, answers):
@@ -44,6 +51,7 @@ with sync_playwright() as p:
             f = pg; frame = lambda: pg.main_frame
         tag = f'{w}{"-keret" if sandbox else ""}'
         shot = lambda n: pg.screenshot(path=str(out / f'{tag}-{n}.png'), full_page=not sandbox)
+        f.get_by_role('button', name='Tantermi játék').click()
         expect(f.locator('#names')).to_be_visible(); pg.wait_for_timeout(300); shot('01-elokeszites')
         # üres névsorral nem indul
         expect(f.locator('#names')).to_have_value('')
@@ -77,7 +85,7 @@ with sync_playwright() as p:
             pg.reload(); expect(f.locator('.group')).to_have_count(3)
         f.get_by_role('button', name='Jóváhagyás és pontozás').click()
         expect(f.locator('.bar.point')).to_contain_text('3 fő • +1'); expect(f.locator('.sheep-note')).to_contain_text('6. diák')
-        sc = scores(f); assert sc['1. diák'] == '1 pont' and sc['4. diák'] == '0 pont' and '6. diák 🐑' in sc, sc
+        sc = scores(f); assert sc['1. diák'] == '1 pont' and sc['4. diák'] == '0 pont' and '6. diák' in sc and f.locator('tr:has(.sheep)').inner_text().startswith('6. diák'), sc
         shot('06-eredmeny')
         if not sandbox:
             pg.reload(); expect(f.locator('.bar.point')).to_contain_text('3 fő'); assert scores(f) == sc
@@ -89,6 +97,7 @@ with sync_playwright() as p:
         # átugrás
         start_round(f); f.get_by_role('button', name='Kérdés átugrása').click(); expect(f.get_by_text('pontozás nélkül')).to_be_visible()
         # klasszikus játék 8 pontig, saját kérdésekkel
+        show_preview(f)
         f.locator('#qsource').select_option('own')
         f.locator('#own').fill('\n'.join(f'Saját kérdés {i}?' for i in range(1, 9)))
         for i in range(7):
@@ -99,13 +108,13 @@ with sync_playwright() as p:
         expect(f.locator('.winner')).to_have_count(0); assert scores(f)['1. diák'] == '8 pont'
         # a 3. diák egyedül vezet 9 ponttal: győz
         start_round(f); enter(f, ['x', 'x', 'y', 'y', 'y', 'z']); f.locator('#record').click(); f.get_by_role('button', name='Jóváhagyás és pontozás').click()
-        expect(f.locator('.winner')).to_have_text('🎉 Győztes: 3. diák'); expect(f.locator('#qsource')).to_be_hidden(); shot('07-gyoztes')
+        expect(f.locator('.winner')).to_have_text('3. diák'); expect(f.locator('#qsource')).to_be_hidden(); shot('07-gyoztes')
         # új játék: megerősítés kell, a Mégse nem töröl
         f.get_by_role('button', name='Új játék (a mostani törlődik)').click(); f.locator('#ask-no').click(); expect(f.locator('.winner')).to_be_visible()
         f.get_by_role('button', name='Új játék (a mostani törlődik)').click(); f.locator('#ask-yes').click(); expect(f.locator('#names')).to_have_value('\n'.join(f'{i}. diák' for i in range(1, 7)))
         if not sandbox:
             assert frame().evaluate("localStorage.getItem('eh_tanterem')") is None
-            pg.reload(); expect(f.locator('#names')).to_be_visible()
+            pg.reload(); f.get_by_role('button', name='Tantermi játék').click(); expect(f.locator('#names')).to_be_visible()
         # 30 diák névsorral, a lapok véletlen sorrendben érkeznek, ismétlés gyorsgombbal
         nevek = [f'{n} {b}.' for b in 'KT' for n in ['Anna', 'Bence', 'Csilla', 'Dávid', 'Eszter', 'Ferenc', 'Gréta', 'Hunor', 'Imre', 'Janka', 'Kata', 'Levente', 'Márk', 'Nóra', 'Olivér']]
         f.locator('#names').fill('\n'.join(nevek)); expect(f.locator('#tally')).to_contain_text('30')
@@ -152,7 +161,7 @@ with sync_playwright() as p:
         start_round(f); enter(f, ['alma'] * 20 + ['körte'] * 15 + [f'egyéni{i}' for i in range(5)]); f.locator('#record').click()
         expect(f.get_by_role('button', name='Jóváhagyás és pontozás')).to_be_in_viewport(ratio=1); shot('08-40-moderalas')
         f.get_by_role('button', name='Jóváhagyás és pontozás').click(); expect(f.locator('.bar.point')).to_contain_text('20 fő'); shot('09-40-eredmeny')
-        f.get_by_role('button', name='Játék befejezése').click(); f.locator('#ask-yes').click(); expect(f.locator('.winner')).to_contain_text('hivatalos győztes nélkül')
+        f.get_by_role('button', name='Játék befejezése').click(); f.locator('#ask-yes').click(); expect(f.locator('.finale')).to_contain_text('hivatalos győztes nélkül')
         assert frame().evaluate('document.documentElement.scrollWidth <= innerWidth + 1'), 'túlcsordulás'
         assert not errors and not req, (errors, req)
         print(tag, 'SIKERES')
