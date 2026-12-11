@@ -32,8 +32,8 @@ rep("value: new URLSearchParams(location.search).get('szoba') || ''", "value: wi
 rep("'Diákok: ' + baseUrl() + '?szoba=' + s.code", "'Az éles változatban itt jelenik meg a diákok belépési linkje.'")
 rep("const url = baseUrl() + '?szoba=' + s.code;", "")
 rep("const qr = window.qrcode(0, 'M'); qr.addData(url); qr.make();", "")
-rep("box.innerHTML = qr.createSvgTag({ cellSize: 6, margin: 12, scalable: true });", "box.textContent = 'QR-kód helye (az éles változatban)';")
-rep("h('p', { class: 'center' }, baseUrl()),", "h('p', { class: 'center note' }, 'Demó: a QR-kód és a szobakód telefonról nem használható.'),")
+rep("box.innerHTML = qr.createSvgTag({ cellSize: 6, margin: 24, scalable: true });", "box.textContent = 'QR-kód helye (az éles változatban)';")
+rep("h('p', { class: 'center' }, baseUrl())", "h('p', { class: 'center note' }, 'Demó: a QR-kód és a szobakód telefonról nem használható.')")
 rep("h('label', { for: 'pw' }, 'Tanári jelmondat'), pass,",
     "h('label', { for: 'pw' }, 'Tanári jelmondat (a demóban üresen hagyható)'), pass,")
 rep("[20, 30, 45, 60, 10]", "[60, 20, 30, 45, 10]")
@@ -185,9 +185,9 @@ demo_js = '''
 ''' % json.dumps({k: v.split('|') for k, v in A.items()}, ensure_ascii=False)
 
 css = re.sub(r'/\* fonts-start.*?fonts-end \*/\n', '', rd('web/style.css'), flags=re.S) + '''
-.demobar{position:sticky;top:0;z-index:5;background:#fff;color:var(--ink);padding:8px 10px;text-align:center;border-bottom:3px solid var(--ink)}
+.demobar{position:sticky;top:0;z-index:5;background:var(--bg);color:var(--ink);padding:8px 10px;text-align:center;border-bottom:3px solid var(--ink)}
 .demobar nav{display:flex;gap:6px;justify-content:center;flex-wrap:wrap}
-.demobar button{background:#fff;color:var(--ink);min-height:44px;padding:6px 14px;border-width:2px;border-radius:12px;box-shadow:none}
+.demobar button{background:var(--bg);color:var(--ink);min-height:44px;padding:6px 14px;border-width:2px;border-radius:12px;box-shadow:none}
 .demobar button[aria-pressed=true]{background:var(--purple);color:#fff}
 .demobar p{margin:6px 0 0;font-size:.8rem}
 .qr{margin:0 auto;border:3px dashed #8a93a6;border-radius:12px;min-height:150px;display:flex;align-items:center;justify-content:center;text-align:center;padding:12px;color:var(--ink)}
@@ -200,7 +200,7 @@ body.wide .code{font-size:clamp(2.4rem,6vw,5rem)}
 body.wide .card{font-size:clamp(1.05rem,2vw,1.5rem)}
 '''
 safe = lambda s: s.replace('</script', '<\\/script')
-scripts = [rd('demo/engine.js'),
+scripts = [rd('web/studio.js'), rd('demo/engine.js'),
            'window.CONFIG={};window.QUESTIONS=' + json.dumps(qs, ensure_ascii=False) + ';',
            demo_js, app]
 html = '''<!DOCTYPE html>

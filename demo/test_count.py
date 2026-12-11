@@ -40,7 +40,7 @@ with sync_playwright() as p:
             expect(f.locator('.group:has(.hint)')).to_have_count(0)
             f.get_by_role('button', name='Jóváhagyás és pontozás').click()
             f.locator('[data-view=display]').first.click(); expect(f.locator('.bar.point')).to_have_count(1)
-            expect(f.get_by_text('A lila bárány új gazdához került!')).to_be_visible() if n != 39 else None
+            expect(f.locator('.sheep-note')).to_contain_text('A lila bárány új gazdája:') if n != 39 else None
             if n == 30: pg.screenshot(path=str(out / f'n{n}-{width}-eredmeny.png'))
             f.locator('[data-view=host]').first.click()
             # még három kör, változó válaszokkal
