@@ -34,6 +34,8 @@ with sync_playwright() as p:
         first.locator('.answer').first.get_by_role('button', name='Elrejt').click()
         expect(first.locator('header .num')).to_have_text(f'{n - 1} fő'); expect(first.locator('.detail')).to_be_visible()
         expect(first.locator('.hidden-count')).to_have_text('elrejtve: 1'); shot('09-moderalas-nyitott')
+        # Az előző kattintás helyén újrarajzolt gomb fölött ne maradjon a mutató.
+        pg.mouse.move(1, 1)
         first.locator('.answer').first.get_by_role('button', name='Visszaállít').click(); expect(first.locator('header .num')).to_have_text(f'{n} fő')
         groups = f.locator('.group').count()
         first.locator('.answer').nth(1).get_by_role('button', name='Külön').click(); expect(f.locator('.group')).to_have_count(groups + 1)

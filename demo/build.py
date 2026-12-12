@@ -68,7 +68,7 @@ app = app[:app.index('  /* ---------------- Útvonal')] + '''  /* --------------
   };
   window.DEMO.reset = () => {
     stop();
-    const keep = ['eh_own', 'eh_source'].filter(k => mem.has(k)).map(k => [k, mem.get(k)]);
+    const keep = ['eh_own', 'eh_source', 'eh_limits'].filter(k => mem.has(k)).map(k => [k, mem.get(k)]);
     mem.clear();
     for (const [k, v] of keep) mem.set(k, v);
   };
@@ -200,7 +200,7 @@ body.wide .code{font-size:clamp(2.4rem,6vw,5rem)}
 body.wide .card{font-size:clamp(1.05rem,2vw,1.5rem)}
 '''
 safe = lambda s: s.replace('</script', '<\\/script')
-scripts = [rd('web/studio.js'), rd('demo/engine.js'),
+scripts = [rd('web/studio.js'), rd('web/limits.js'), rd('demo/engine.js'),
            'window.CONFIG={};window.QUESTIONS=' + json.dumps(qs, ensure_ascii=False) + ';',
            demo_js, app]
 html = '''<!DOCTYPE html>

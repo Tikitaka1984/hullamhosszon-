@@ -308,3 +308,27 @@ body:is([data-screen=host],[data-screen=desk]) .sheep *{animation:none}
  *,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
  .confetti,.transfer{display:none}
 }
+
+/* A meglévő stúdió kártyái és színei */
+.limits .stepper,.limits .presets{display:grid;grid-template-columns:46px minmax(0,1fr) 46px;gap:8px;align-items:center}
+.limits .presets{grid-template-columns:repeat(4,minmax(0,1fr));margin:10px 0}
+.limits .stepper input{text-align:center;margin:0;font-weight:800;font-size:1.35rem}
+.limits .stepper button,.limits .presets button{padding:6px 2px;min-height:40px}
+.limits .stepper button{font-size:1.4rem}
+.limits .presets button{font-size:.91rem}
+.limits .presets [aria-pressed=true]{border-color:var(--mint);color:var(--mint);background:#14435a}
+.limitSummary{font-size:1.15rem;font-weight:800;color:var(--mint);margin:14px 0}
+.limitWarning{color:var(--gold);font-size:.95rem;margin:10px 0}
+.limitWarning:empty{display:none}
+.limitsEdit{padding:14px 18px}
+.limitsEdit summary{cursor:pointer;font-weight:800}
+.gameProgress{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:8px 24px;margin:6px auto 10px;font-weight:800;text-align:center}
+.gameProgress>div{flex:1 1 216px;max-width:520px}
+.gameProgress strong{color:var(--gold)}
+.limitTrack{height:6px;border-radius:6px;background:var(--line);overflow:hidden;margin-top:5px}
+.limitTrack>div{height:100%;background:var(--mint)}
+.gameProgress>div+div .limitTrack>div{background:var(--gold)}
+.wide .gameProgress,[data-screen=paper] .gameProgress{font-size:clamp(1rem,1.65vw,2rem)}
+.wide .gameProgress+.onair{margin-top:3vh}
+[data-screen=mobile] .gameProgress{font-size:.92rem}
+@media(max-width:430px){.limits .presets{grid-template-columns:repeat(2,1fr)}}

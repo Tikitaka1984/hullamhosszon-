@@ -22,7 +22,7 @@ create table if not exists hh.rooms (
   display_token uuid not null unique default gen_random_uuid(),
   phase text not null default 'lobby'
     check (phase in ('lobby','answering','review','result','finished')),
-  mode text not null check (mode in ('classic','r5','r10')),
+  mode text not null,
   answer_seconds int not null check (answer_seconds between 10 and 60),
   round_no int not null default 0,
   valid_rounds int not null default 0,
@@ -122,6 +122,44 @@ $$;
 
 ---------------------------------------------------------------- Tanár
 
+-- A mode mező a régi classic, r5 és r10 értékeket is elfogadja.
+create or replace function hh.limits(m text) returns int[]
+language plpgsql immutable set search_path = '' as $$
+begin
+  if m = 'classic' then return array[0,8]; end if;
+  if m ~ '^r([1-9]|[1-4][0-9]|50)$' then return array[substr(m,2)::int,0]; end if;
+  if m ~ '^p([1-9]|[12][0-9]|30)$' then return array[0,substr(m,2)::int]; end if;
+  if m ~ '^c([1-9]|[1-4][0-9]|50)-([1-9]|[12][0-9]|30)$' then
+    return array[split_part(substr(m,2),'-',1)::int,split_part(m,'-',2)::int];
+  end if;
+  raise exception 'Érvénytelen játékmód. A körszám 1–50, a ponthatár 1–30 lehet.';
+end $$;
+
+alter table hh.rooms drop constraint if exists rooms_mode_check;
+alter table hh.rooms add constraint rooms_mode_check check (hh.limits(mode) is not null);
+
+create or replace function public.eh_host_limits(p_token uuid, p_round int, p_previous text, p_mode text)
+returns void language plpgsql security definer set search_path = '' as $$
+declare r hh.rooms; a int[]; b int[];
+begin
+  r := hh.host_room(p_token);
+  if r.phase <> 'result' or r.round_no is distinct from p_round or r.mode is distinct from p_previous then
+    raise exception 'A játék állapota megváltozott. Csak két kör között lehet módosítani.';
+  end if;
+  a := hh.limits(r.mode);
+  b := hh.limits(p_mode);
+  if (a[1]=0) <> (b[1]=0) or (a[2]=0) <> (b[2]=0) then
+    raise exception 'Játék közben a mód nem változhat.';
+  end if;
+  if b[1] > 0 and b[1] <= r.valid_rounds then
+    raise exception 'A körszám legyen nagyobb a teljesített körök számánál.';
+  end if;
+  if b[2] < a[2] and exists(select from hh.players where room_id=r.id and active and score >= b[2]) then
+    raise exception 'Az új ponthatár legyen nagyobb az éllovas pontszámánál.';
+  end if;
+  update hh.rooms set mode=p_mode where id=r.id;
+end $$;
+
 create or replace function public.eh_create_room(p_password text, p_mode text, p_seconds int)
 returns jsonb language plpgsql security definer set search_path = '' as $$
 declare h text; c text; r hh.rooms; abc constant text := 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -151,6 +189,7 @@ begin
   if not found then raise exception 'NINCS_SZOBA'; end if;
   ph := hh.eff_phase(r);
   return jsonb_build_object(
+    'leader_score', (select coalesce(max(score),0) from hh.players where room_id=r.id and active),
     'code', r.code, 'display_token', r.display_token, 'phase', ph, 'mode', r.mode,
     'round', r.round_no, 'valid_rounds', r.valid_rounds, 'question', r.question,
     'used', to_jsonb(r.used), 'result', r.result, 'end_reason', r.end_reason,
@@ -250,7 +289,7 @@ returns void language plpgsql security definer set search_path = '' as $$
 declare
   r hh.rooms; v_valid int; v_max int; v_top int; v_single int;
   v_group bigint; v_new uuid; v_sheep uuid; v_moved boolean := false;
-  v_rounds int; v_limit int; v_best int; v_win uuid[] := '{}'; v_done boolean := false;
+  v_rounds int; limits int[]; reason text; v_best int; v_win uuid[] := '{}'; v_done boolean := false;
 begin
   r := hh.host_room(p_token);  -- sorzár: párhuzamos jóváhagyás nem pontozhat kétszer
   if r.round_no <> p_round or hh.eff_phase(r) <> 'review' then return; end if;
@@ -292,29 +331,29 @@ begin
       v_sheep := v_new;
     end if;
 
-    if r.mode = 'classic' then
+    limits := hh.limits(r.mode);
+    if limits[2] > 0 then
       select max(score) into v_best from hh.players
-      where room_id = r.id and active and id is distinct from v_sheep and score >= 8;
+      where room_id = r.id and active and id is distinct from v_sheep and score >= limits[2];
       if v_best is not null then
         select array_agg(id) into v_win from hh.players
         where room_id = r.id and active and id is distinct from v_sheep and score = v_best;
-        if cardinality(v_win) = 1 then v_done := true; else v_win := '{}'; end if;
+        if cardinality(v_win) = 1 then v_done := true; reason := 'points'; else v_win := '{}'; end if;
       end if;
-    else
-      v_limit := case r.mode when 'r5' then 5 else 10 end;
-      if v_rounds >= v_limit then
+    end if;
+    if not v_done and limits[1] > 0 and v_rounds >= limits[1] then
         v_done := true;
+        reason := 'rounds';
         select max(score) into v_best from hh.players
         where room_id = r.id and active and id is distinct from v_sheep and score > 0;
         select coalesce(array_agg(id), '{}') into v_win from hh.players
         where room_id = r.id and active and id is distinct from v_sheep and score = v_best;
-      end if;
     end if;
   end if;
 
   update hh.rooms set
     phase = case when v_done then 'finished' else 'result' end,
-    end_reason = case when v_done then 'rules' end,
+    end_reason = reason,
     valid_rounds = v_rounds, sheep = v_sheep, winners = v_win,
     result = jsonb_build_object('status', case when v_valid >= 4 then 'scored' else 'invalid' end,
                                 'sheep_moved', v_moved)
@@ -413,6 +452,7 @@ begin
     end if;
   end if;
   return jsonb_build_object(
+    'mode', r.mode, 'valid_rounds', r.valid_rounds,
     'nickname', p.nickname, 'score', p.score, 'sheep', p.id is not distinct from r.sheep,
     'sheep_holder', (select x.nickname from hh.players x where x.id = r.sheep and x.active),
     'phase', ph, 'round', r.round_no, 'question', r.question, 'result', r.result,
@@ -431,6 +471,8 @@ begin
   if not found then raise exception 'NINCS_SZOBA'; end if;
   ph := hh.eff_phase(r);
   return jsonb_build_object(
+    'mode', r.mode, 'valid_rounds', r.valid_rounds,
+    'leader_score', (select coalesce(max(score),0) from hh.players where room_id=r.id and active),
     'code', r.code, 'phase', ph, 'round', r.round_no, 'question', r.question,
     'winner_score', (select max(score) from hh.players where id = any(r.winners)),
     'result', r.result, 'end_reason', r.end_reason, 'winners', hh.winner_names(r),
