@@ -80,15 +80,15 @@ app = app[:app.index('  /* ---------------- Útvonal')] + '''  /* --------------
 A = {
  'Q002':'toll|radír|ceruza|vonalzó', 'Q003':'beszélgetés|evés|telefonozás|pihenés', 'Q004':'pizza|szendvics|melegszendvics|csoki',
  'Q022':'sonka|sajt|gomba|szalámi', 'Q023':'csoki|vanília|eper|puncs', 'Q024':'nutella|lekvár|kakaó|túró',
- 'Q042':'zokni|távirányító|kulcs|hajgumi', 'Q043':'zseblámpa|telefon|gyertya|elemlámpa', 'Q048':'fekete|fehér|kék|piros',
+ 'Q042':'zokni|távirányító|kulcs|hajgumi', 'Q043':'zseblámpa|telefon|gyertya|elemlámpa', 'Q594':'kávé|tea|kakaó|tej',
  'Q062':'Monopoly|Activity|sakk|Uno', 'Q063':'vígjáték|horror|akció|animáció', 'Q067':'oroszlán|majom|zsiráf|elefánt',
- 'Q082':'galamb|kutya|ló|gepárd', 'Q083':'lajhár|macska|medve|koala', 'Q087':'rózsa|tulipán|napraforgó|margaréta',
- 'Q101':'repülés|láthatatlanság|teleportálás|gondolatolvasás', 'Q102':'tengerpartra|a múltba|mesevilágba|az űrbe', 'Q103':'zöld|kék|lila|piros',
- 'Q124':'csengő|pittyegés|madárcsicsergés|kacsahápogás', 'Q125':'róka|panda|macska|sárkány', 'Q127':'fekete|ezüst|kék|neonzöld',
+ 'Q081':'macska|kutya|majom|pingvin', 'Q083':'lajhár|macska|medve|koala', 'Q087':'rózsa|tulipán|napraforgó|margaréta',
+ 'Q101':'repülés|láthatatlanság|teleportálás|gondolatolvasás', 'Q014':'takarítás|tanítás|javítás|pakolás', 'Q008':'bagoly|róka|oroszlán|medve',
+ 'Q124':'csengő|pittyegés|madárcsicsergés|kacsahápogás', 'Q125':'róka|panda|macska|sárkány', 'Q618':'kamera|üzenetek|hívás|térkép',
  'Q141':'Görögország|Horvátország|Olaszország|Spanyolország', 'Q143':'törölköző|naptej|napszemüveg|labda', 'Q145':'Bécs|Prága|Róma|Párizs',
- 'Q161':'foci|kosárlabda|röplabda|kézilabda', 'Q163':'piros|kék|fekete|zöld', 'Q164':'polip|macska|gorilla|medve',
- 'Q182':'banánhéj|lufi|sajt|spagetti', 'Q183':'répa|hajszárító|naptej|fagyi', 'Q184':'banán|ananász|hot dog|uborka',
-  'Q201':'kakaó|tea|kávé|egyik sem', 'Q202':'tengerpartra|hegyekbe|nagyvárosba|haza', 'Q203':'repülővel|autóval|vonattal|hajóval', 'Q204':'chips|csoki|gumicukor|keksz', 'Q205':'kutyát|macskát|nyulat|halat', 'Q206':'este|délután|reggel|soha', 'Q207':'űrhajóssal|élsportolóval|séffel|senkivel', 'Q208':'az ókorba|a középkorba|a reformkorba|egyikbe sem', 'Q209':'kést|gyufát|kötelet|telefont', 'Q210':'bowling|mozi|kirándulás|szabadulószoba', 'Q211':'bagoly|bálna|borz|bivaly', 'Q212':'Pécs|Pápa|Paks|Pásztó', 'Q213':'eper|alma|cseresznye|málna', 'Q214':'Mátyás király|Szent István|IV. Béla|Nagy Lajos', 'Q215':'Petőfi Sándor|Arany János|Ady Endre|József Attila', 'Q216':'hűtő|kanál|tűzhely|só', 'Q217':'sárkány|tündér|törpe|egyszarvú', 'Q218':'mosogatás|porszívózás|vasalás|ablakmosás', 'Q219':'labda|tányér|óra|kerék', 'Q220':'rendőr|tűzoltó|pilóta|katona', 'Q221':'4|8|6|3', 'Q222':'30|20|60|45', 'Q223':'2|3|4|1', 'Q224':'14|10|7|30', 'Q225':'3|2|5|1', 'Q226':'3|4|5|2', 'Q227':'5|4|6|3', 'Q228':'5|10|2|24', 'Q229':'3|5|2|10', 'Q230':'1|10|18|5'}
+ 'Q161':'foci|kosárlabda|röplabda|kézilabda', 'Q165':'szörf|úszás|vízilabda|kajak', 'Q164':'polip|macska|gorilla|medve',
+ 'Q600':'vizsga|mozi|színház|könyvtár', 'Q601':'orvos|bíró|ügyvéd|rendőr', 'Q602':'mosogatás|alvás|porszívózás|főzés',
+  'Q201':'A|B|C|A', 'Q013':'kóla|víz|limonádé|tea', 'Q203':'A|B|C|A', 'Q204':'A|B|C|A', 'Q205':'A|B|C|A', 'Q206':'A|B|C|A', 'Q207':'A|B|C|A', 'Q208':'A|B|C|A', 'Q209':'A|B|C|A', 'Q210':'A|B|C|A', 'Q211':'bagoly|bálna|borz|bivaly', 'Q212':'Pécs|Pápa|Paks|Pásztó', 'Q213':'eper|alma|cseresznye|málna', 'Q214':'Mátyás király|Szent István|IV. Béla|Nagy Lajos', 'Q215':'Petőfi Sándor|Arany János|Ady Endre|József Attila', 'Q216':'hűtő|kanál|tűzhely|só', 'Q217':'sárkány|tündér|törpe|egyszarvú', 'Q273':'mosogatás|porszívózás|vasalás|ablakmosás', 'Q219':'labda|tányér|óra|kerék', 'Q220':'rendőr|tűzoltó|pilóta|katona', 'Q221':'4|8|6|3', 'Q222':'30|20|60|45', 'Q223':'2|3|4|1', 'Q614':'alma|meggy|barack|körte', 'Q225':'3|2|5|1', 'Q226':'3|4|5|2', 'Q227':'5|4|6|3', 'Q228':'5|10|2|24', 'Q029':'rántotta|palacsinta|pirítós|szendvics', 'Q230':'1|10|18|5'}
 all_q = json.loads('[' + rd('web/questions.js').split('= [', 1)[1].rsplit('];', 1)[0] + ']')
 qs = [q for q in all_q if q['id'] in A]
 assert len(qs) == 60

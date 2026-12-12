@@ -31,7 +31,7 @@ html = '''<!DOCTYPE html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Egy hullámhosszon! 2.1 – Teacher Game Control</title>
+<title>Egy hullámhosszon! 2.2 – Question Bank Edition</title>
 <style>
 ''' + css + '''</style>
 </head>

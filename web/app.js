@@ -127,7 +127,7 @@
   const control = (label, key, onclick) => h('button', { type:'button', class:'tool', title:label, 'aria-label':label, onclick }, icon(key));
   const tools = h('div', {class:'tools'});
   const header = h('header', {class:'top'},
-    h('div', {class:'edition'}, wave(), h('span',null,'TV Show Edition'), h('b',null,'2.1')), tools);
+    h('div', {class:'edition'}, wave(), h('span',null,'TV Show Edition'), h('b',null,'2.2')), tools);
   document.body.prepend(Studio.stage());
   app.before(header);
 
@@ -463,8 +463,31 @@
   const baseUrl = () => location.origin + location.pathname;
 
   function nextQuestion(used, category) {
-    const pool = window.QUESTIONS.filter(q => !used.includes(q.id) && (!category || q.category === category));
+    const pool = availableQuestions(used, category);
     return pool[Math.floor(Math.random() * pool.length)];
+  }
+
+  const specialCategories = new Set(['Harry Potter', 'Marvel', 'Karácsony', 'Évszakok és ünnepek']);
+  function availableQuestions(used, category) {
+    const seen = new Set(used);
+    return window.QUESTIONS.filter(q => !seen.has(q.id) &&
+      (category ? q.category === category : !specialCategories.has(q.category)));
+  }
+
+  function restoredCategory(saved) {
+    const aliases = new Map([
+      ['Iskolai hétköznapok', 'Iskolai élet'], ['Iskolai Csordaszellem', 'Iskolai élet'],
+      ['Hétköznapi élet', 'Hétköznapi helyzetek'], ['Hétköznapi kérdések', 'Hétköznapi helyzetek'],
+      ['Abszurd és humoros', 'Humor és kínos helyzetek'], ['Vicces és abszurd kérdések', 'Humor és kínos helyzetek'],
+      ['Digitális világ', 'Digitális világ és AI'], ['Modern világ és technológia', 'Digitális világ és AI'],
+      ['Nehéz döntések – A vagy B?', 'Lehetetlen döntések – A vagy B'],
+      ['Választós (A, B vagy C)', 'Választós – A, B vagy C'], ['Írj egy példát', 'Gyors asszociációk'],
+      ['Hány? (számmal)', 'Számos kérdések'], ['Sport és játék', 'Sport és szabadidő'],
+      ['Szabadidő és kikapcsolódás', 'Sport és szabadidő'], ['Utazás és nyaralás', 'Utazás és földrajz'],
+      ['Magyar Csordaszellem', 'Magyarország és történelem']
+    ]);
+    const name = aliases.get(saved) || saved;
+    return !specialCategories.has(name) && window.QUESTIONS.some(q => q.category === name) ? name : '';
   }
 
   // Saját kérdések: soronként egy. Az azonosító a szövegből képződik, így az elhangzott kérdés nem ismétlődik.
@@ -487,9 +510,13 @@
     const source = h('select', { id: 'qsource' },
       h('option', { value: 'bank' }, 'Beépített kérdésbank'), h('option', { value: 'own' }, 'Saját kérdések'));
     source.value = store.get('eh_source') === 'own' ? 'own' : 'bank';
-    const cat = h('select', { id: 'cat' }, h('option', { value: '' }, 'Minden kategória (véletlenszerű)'),
+    const cat = h('select', { id: 'cat' }, h('option', { value: '' }, 'Általános (különkiadások nélkül)'),
       [...new Set(window.QUESTIONS.map(q => q.category))].map(c => h('option', { value: c }, c)));
-    cat.value = store.get('eh_cat') || '';
+    const saved = store.get('eh_cat');
+    cat.value = restoredCategory(saved);
+    const fallback = h('p', { class: 'note', hidden: !saved || !!cat.value },
+      'A korábbi kategória helyett az általános kérdések következnek. Különkiadáshoz válasszon témát!');
+    if (saved && saved !== cat.value) store.set('eh_cat', cat.value);
     const own = h('textarea', { id: 'own', rows: '6', placeholder: 'Mi a legjobb dolog a nagyszünetben?\nMelyik tantárgyból lenne a legjobb egy kirándulás?' });
     own.value = store.get('eh_own') || '';
     const info = h('p', { class: 'note' });
@@ -499,7 +526,7 @@
       paint();
     }},icon('shuffle'),'Másik kérdés');
     const stock = h('p',{class:'limitWarning'});
-    const bankBox = h('div', null, h('label', { for: 'cat' }, 'Kategória'), cat,
+    const bankBox = h('div', null, h('label', { for: 'cat' }, 'Kategória'), cat, fallback,
       h('p',{class:'note'},'Előnézet • csak a tanár látja'),prompt,shuffle,stock);
     const ownBox = h('div', null, h('label', { for: 'own' }, 'Írja be a kérdéseket, soronként egyet'), own, info);
     const go = h('button', { type: 'button' });
@@ -515,12 +542,12 @@
       if (preview && state.used.includes(preview.id)) preview=null;
       const isOwn = source.value === 'own', q = pick();
       if (!isOwn) {
-        const left=window.QUESTIONS.filter(x=>!state.used.includes(x.id) && (!cat.value || x.category===cat.value)).length;
+        const left=availableQuestions(state.used, cat.value).length;
         const needed=gameLimits(state.mode).rounds-state.valid_rounds;
         stock.textContent=!left ? 'Váltson kategóriát, vagy adjon meg saját kérdéseket.' :
           left<needed ? 'Még '+left+' kérdés van a kategóriában '+needed+' körre. Később váltson kategóriát vagy írjon saját kérdést.' : '';
         prompt.textContent=q?.text || 'Válasszon másik kategóriát!';
-        shuffle.disabled=starting || !q || !window.QUESTIONS.some(x=>x.id!==q.id && !state.used.includes(x.id) && (!cat.value || x.category===cat.value));
+        shuffle.disabled=starting || !q || left < 2;
       }
       bankBox.hidden = isOwn;
       ownBox.hidden = !isOwn;
@@ -539,7 +566,7 @@
       go.disabled = starting || !q || state.players.length < 4;
     }
     source.onchange = () => { store.set('eh_source', source.value); paint(); };
-    cat.onchange = () => { preview=null; store.set('eh_cat', cat.value); paint(); };
+    cat.onchange = () => { fallback.hidden=true; preview=null; store.set('eh_cat', cat.value); paint(); };
     own.oninput = () => { store.set('eh_own', own.value); paint(); };
     go.onclick = async () => {
       const q = pick();

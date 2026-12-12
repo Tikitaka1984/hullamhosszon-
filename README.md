@@ -1,4 +1,4 @@
-# Egy hullámhosszon! 2.1 – Teacher Game Control
+# Egy hullámhosszon! 2.2 – Question Bank Edition
 
 ![A játék nyitóképe](docs/tv/nyitokep.jpg)
 
@@ -8,6 +8,18 @@ Két változat található a tárolóban, mindkettő ugyanazon a címen érhető
 |---|---|---|---|
 | **Tantermi** (egy eszköz, papíralapú válaszok) | `/` | `tanterem/`, `demo/engine.js`, `web/questions.js` | Statikus oldal, adatbázis nélkül |
 | **Telefonos** (szobakód, a diákok saját telefonon játszanak) | `/telefon/` | `web/`, `supabase/setup.sql` | Supabase-adatbázist használ |
+
+## Kérdésválasztás a 2.2-es kiadásban
+
+A két változat ugyanazt az [500 kérdést](web/questions.js) használja. Az **Általános (különkiadások nélkül)** beállítás 430 kérdésből sorsol. A **Harry Potter**, **Marvel**, **Karácsony** és **Évszakok és ünnepek** csak külön kiválasztva kerül játékba. Új játék vagy újratöltés után a különkiadást válassza ki újra. A már elindított kérdés megmarad.
+
+**50 körre** az általános készlet ad tartalékot. Az **Iskolai élet** és a **Hétköznapi helyzetek** egyenként pontosan 50 kérdést tartalmaz. Az átugrott vagy érvénytelenített kérdés is elfogy. Ha kevesebb a kérdés a hátralévő köröknél, a tanári előnézet figyelmeztet. Ilyenkor válthat kategóriát vagy folytathatja saját kérdésekkel.
+
+A választós kérdéseknél csak a betűt, a számosaknál csak az egész számot kérje a játékosoktól. A megszokott válaszcsoportosítás és pontozás érvényes.
+
+**Frissítés 2.1-ről** – A 2.2-höz nincs új SQL-lépés. Az offline változathoz cserélje le a tantermi HTML-fájlt, a webes kiadáshoz használja a frissített `public/` tartalmát a saját telefonos konfigurációjával. A korábbi kategórianeveket a játék az új nevükre állítja át. Ha nincs megfelelő kategória, az előnézet jelzi a visszatérést az általános készlethez.
+
+[Kategóriák és szerkesztői döntések](docs/question-bank.md) · [Mind a 349 eredeti kérdés auditja (CSV)](docs/question-audit.csv) · [2.2-es tesztjelentés](docs/question-tests.md)
 
 ## Indítás és vetítés
 
@@ -27,7 +39,7 @@ A kérdés sorszáma az átugrott vagy érvénytelen kérdéseket is tartalmazza
 
 [Képernyőképek, tesztjelentés és korlátok](docs/control/README.md)
 
-**Papírral** nyissa meg a `tanterem/egy-hullamhosszon-tantermi.html` fájlt vagy válassza a főoldalon a **Tantermi játék** gombot. A letöltött fájl tartalmazza a grafikát, a betűket, a motort és a 349 kérdést. Fájlba mentve, internet nélkül is játszható. A telefonos gomb az internetes kiadásban jelenik meg.
+**Papírral** nyissa meg a `tanterem/egy-hullamhosszon-tantermi.html` fájlt vagy válassza a főoldalon a **Tantermi játék** gombot. A letöltött fájl tartalmazza a grafikát, a betűket, a motort és az 500 kérdést. Fájlba mentve, internet nélkül is játszható. A telefonos gomb az internetes kiadásban jelenik meg.
 
 1. Adjon meg egy névsort, vagy készítsen számozott listát. Takarja el a kivetítést a névsor, az előnézet és a moderálás idejére.
 2. Válasszon kategóriát, ha szükséges, a **Másik kérdés** gombbal válasszon újat. A **Játék indítása** az előnézetben látható kérdést indítja. Saját kérdéseknél a megadott sorrend érvényes.
@@ -90,7 +102,7 @@ Diákregisztráció nincs. A pontozás a szerveren (adatbázisban) fut.
 |---|---|
 | `web/` | A weboldal (ezt kell közzétenni; fordítás nem kell) |
 | `web/config.js` | **Itt kell megadni** a két nyilvános Supabase-adatot |
-| `web/questions.js` | 349 kérdés 23 kategóriában, szabadon szerkeszthető |
+| `web/questions.js` | 500 kérdés 18 kategóriában, szabadon szerkeszthető |
 | `supabase/setup.sql` | Adatbázis és játékszabályok |
 | `tests/` | Automatikus tesztek (a játékhoz nem szükségesek) |
 
@@ -149,6 +161,20 @@ Szünet gomb, állítható későn csatlakozás, becenév átírása (eltávolí
 - A játék ötlete a Csordaszellem (Herd Mentality, Big Potato) játékot követi. A név, a grafika és a kérdések eltérnek, de ez **nem jogi tisztázás**. Nyilvános közzététel előtt kérjen jogi véleményt vagy a jogtulajdonos engedélyét.
 
 ## Tesztek (fejlesztőknek)
+
+A kérdésbank és a mentések önálló ellenőrzéséhez a 2.1-es alapcommitot is tartalmazó Git-klón kell. A böngészős teszt Playwrightot és Chromiumot használ.
+
+```sh
+python3 tanterem/build.py
+python3 tools/publish.py
+node tests/questions.test.js
+python3 tests/question_audit.py
+python3 tests/question_picker.py
+node tests/control.test.js
+```
+
+### Teljes adatbázisos tesztkörnyezet
+
 PostgreSQL 16, Node 18+ (`pg` csomag), Python + Playwright szükséges.
 `tests/startdb.sh` → `setup.sql` futtatása → `select hh.set_teacher_password('teszt-jelmondat-123');` →
 `PGHOST=/tmp PGPORT=5499 node tests/devserver.js` → másik ablakban ugyanezekkel `node tests/api.test.js`, majd `python tests/e2e.py`.

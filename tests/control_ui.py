@@ -55,7 +55,7 @@ with sync_playwright() as pw:
     expect(page.locator('.gameProgress')).to_contain_text('0 / 50')
     expect(page.locator('.gameProgress')).to_contain_text('12 pont')
     page.get_by_text('Tanári előnézet megnyitása').click()
-    page.select_option('#cat',index=1)
+    page.select_option('#cat','Ételek és italok')
     expect(page.locator('#cat').locator('..').locator('.limitWarning')).to_contain_text('50 körre')
     page.set_viewport_size({'width':360,'height':800})
     assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
