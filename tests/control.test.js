@@ -41,7 +41,7 @@ async function run(call, memory) {
   const edit = (next,extra={})=>host('limits',{p_previous:mode,p_mode:next,...extra});
   for (const m of ['r0','r51','r1.5','p0','p31','c10-0','c51-8','c5-31','r-1','c3','p1x',null])
     await assert.rejects(create(m));
-  for (const n of [1,5,10,15,25,50]) {
+  for (const n of [1,5,10,15,25,30,50]) {
     await create('r'+n);
     for(let i=1;i<=n;i++) {
       const s=await play();

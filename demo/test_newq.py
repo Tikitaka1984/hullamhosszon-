@@ -8,10 +8,14 @@ with sync_playwright() as p:
     pg.on('pageerror', lambda e: errors.append(str(e)))
     pg.route('**/*', lambda r: r.fulfill(content_type='text/html', body='<iframe sandbox="allow-scripts" style="border:0;width:100vw;height:100vh"></iframe>') if r.request.url == 'http://demo.test/' else fontstub.other(r, req))
     pg.goto('http://demo.test/'); pg.evaluate('h => document.querySelector("iframe").srcdoc = h', html)
-    f = pg.frame_locator('iframe'); f.get_by_role('button', name='Új szoba').click()
+    f = pg.frame_locator('iframe')
+    # Kilenc mintakör után is kell az előnézet. A nyolcpontos játék hamarabb lezárulhat.
+    f.locator('#mode').select_option('rounds')
+    f.locator('#rounds').fill('10')
+    f.get_by_role('button', name='Új szoba').click()
     expect(f.get_by_text('Játékosok (6)')).to_be_visible(timeout=10000)
     first = True
-    for cat in ['Választós (A, B vagy C)', 'Írj egy példát', 'Hány? (számmal)']:
+    for cat in ['Választós – A, B vagy C', 'Gyors asszociációk', 'Számos kérdések']:
         for _ in range(3):
             f.locator('#cat').select_option(cat)
             f.get_by_role('button', name='Játék indítása' if first else 'Következő kérdés').click(); first = False
