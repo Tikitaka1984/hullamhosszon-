@@ -1,7 +1,104 @@
 (() => {
   const app = document.getElementById('app');
   const toastBox = document.getElementById('toast');
-  const MODES = { classic: '8 pontig (klasszikus)', r10: '10 kör', r5: '5 kör' };
+  const MODES = { points: 'Pontszám', rounds: 'Körszám', combined: 'Körszám vagy pontszám' };
+  const kindOf = ({rounds, points}) => rounds && points ? 'combined' : rounds ? 'rounds' : 'points';
+  function gameControl(state, saveChange) {
+    const current = state && gameLimits(state.mode);
+    let last = {};
+    try { last = JSON.parse(store.get('eh_limits')) || {}; } catch {}
+    const mode = h('select', { id: 'mode' }, Object.entries(MODES).map(([v,t]) => h('option',{value:v},t)));
+    mode.value = current ? kindOf(current) : Object.hasOwn(MODES,last.kind) ? last.kind : 'points';
+    const note = h('p',{class:'note'}), summary = h('div',{class:'limitSummary','aria-live':'polite'});
+    const warning = h('div',{class:'limitWarning',role:'status'});
+    function field(key, label, unit, max, initial, presets) {
+      const input = h('input',{type:'number',id:key,min:1,max,step:1,required:true,inputmode:'numeric',oninput:update});
+      const prev = last[key];
+      input.value = current?.[key] || (Number.isInteger(prev) && prev>=1 && prev<=max ? prev : initial);
+      const button = (text, action, name) => h('button',{type:'button',class:'secondary small','aria-label':name,onclick:action},text);
+      const step = n => { input.value = Math.max(1,Math.min(max,(Math.trunc(input.valueAsNumber)||0)+n)); update(); };
+      const minus = button('−',()=>step(-1),label+' csökkentése');
+      const plus = button('+',()=>step(1),label+' növelése');
+      const choices = presets.map(v=>button(v+' '+unit,()=>{input.value=v; update();},v+' '+unit));
+      const el = h('div',null,h('label',{for:key},label+' (1–'+max+')'),
+        h('div',{class:'stepper'},minus,input,plus),h('div',{class:'presets'},choices));
+      return {el,input, refresh(active) {
+        el.hidden = input.disabled = !active;
+        minus.disabled = input.valueAsNumber<=1;
+        plus.disabled = input.valueAsNumber>=max;
+        choices.forEach((b,i)=>b.setAttribute('aria-pressed',String(input.valueAsNumber===presets[i])));
+      }};
+    }
+    const rounds = field('rounds','Érvényes körök','kör',50,10,[5,10,15,20]);
+    const points = field('points','Győzelmi ponthatár','pont',30,8,[5,8,10,15]);
+    function read() {
+      const r = rounds.input.disabled ? 0 : rounds.input.valueAsNumber;
+      const p = points.input.disabled ? 0 : points.input.valueAsNumber;
+      if (!rounds.input.validity.valid && !rounds.input.disabled) throw Error('A körszám 1 és 50 közötti egész szám legyen.');
+      if (!points.input.validity.valid && !points.input.disabled) throw Error('A ponthatár 1 és 30 közötti egész szám legyen.');
+      if (state && r && r<=state.valid_rounds) throw Error('Legalább '+(state.valid_rounds+1)+' kört adjon meg.');
+      if (state && p<current.points && p<=state.leader_score) throw Error('Csökkentéskor a határ legyen több mint '+state.leader_score+' pont.');
+      return r && p ? 'c'+r+'-'+p : r ? 'r'+r : p===8 ? 'classic' : 'p'+p;
+    }
+    function remember() {
+      store.set('eh_limits',JSON.stringify({kind:mode.value,rounds:rounds.input.valueAsNumber,points:points.input.valueAsNumber}));
+    }
+    function update() {
+      rounds.refresh(mode.value!=='points');
+      points.refresh(mode.value!=='rounds');
+      note.textContent = {
+        points:'A ponthatárt elérő, bárány nélküli egyedüli éllovas nyer. Holtversenynél a játék folytatódik.',
+        rounds:'Csak az érvényes körök számítanak. A végén több győztes is lehet.',
+        combined:'Az első teljesülő feltétel zárja le a játékot. Egyszerre teljesülő céloknál a ponthatár dönt.'
+      }[mode.value];
+      warning.textContent='';
+      try {
+        const {rounds:r,points:p} = gameLimits(read());
+        summary.textContent=[r && r+' érvényes kör',p && p+' pont'].filter(Boolean).join(' vagy ');
+        if (r && p>r) warning.textContent='A ponthatár magasabb a körszámnál, így csak a körlimit érhető el.';
+        if (!state) remember();
+      } catch(e) { summary.textContent=''; warning.textContent=e.message; }
+    }
+    mode.onchange=update;
+    update();
+    const el=h('div',{class:'limits'},state ? null : [h('label',{for:'mode'},'Játékmód'),mode],
+      note,rounds.el,points.el,summary,warning);
+    if (!state) return {el,read};
+    const saveButton=h('button',{class:'small',type:'button',onclick:async()=>{
+      try {
+        const next=read();
+        saveButton.disabled=true;
+        await saveChange({p_round:state.round,p_previous:state.mode,p_mode:next});
+        remember();
+      } catch(e) { toast(e.message); }
+      finally { saveButton.disabled=false; }
+    }},'Határok mentése');
+    el.append(saveButton);
+    return h('details',{class:'card limitsEdit'},h('summary',null,'Játékhossz módosítása'),el);
+  }
+
+  function gameProgress(s) {
+    if (!s.mode) return h('div');
+    const {rounds,points}=gameLimits(s.mode);
+    const el=h('div',{class:'gameProgress'});
+    const meter=(text,value,max)=>h('div',null,text,h('div',{class:'limitTrack','aria-hidden':'true'},
+      h('div',{style:'width:'+Math.min(100,100*value/max)+'%'})));
+    if (rounds) {
+      const live=['answering','review'].includes(s.phase);
+      const n=s.valid_rounds+(live?1:0);
+      const left=Math.max(0,rounds-n);
+      el.append(meter((live?'Kör ':'Érvényes körök ')+n+' / '+rounds+
+        (live && n===rounds?' · Utolsó forduló':s.phase==='finished'?'':' · Hátra: '+left),n,rounds));
+    }
+    if (points) {
+      const value=s.score ?? s.leader_score;
+      el.append(meter((s.score==null?'Éllovas: ':'Saját: ')+value+' · Cél: '+points+' pont',value,points));
+    }
+    if (s.phase==='finished') el.append(h('strong',null,s.end_reason==='stopped'?'Tanári lezárás':
+      s.end_reason==='points' || (!rounds && s.end_reason==='rules')?'A ponthatár teljesült':'A körszám teljesült'));
+    return el;
+  }
+
 
   const store = {
     get(k) { try { return localStorage.getItem(k); } catch { return null; } },
@@ -28,7 +125,7 @@
   const control = (label, key, onclick) => h('button', { type:'button', class:'tool', title:label, 'aria-label':label, onclick }, icon(key));
   const tools = h('div', {class:'tools'});
   const header = h('header', {class:'top'},
-    h('div', {class:'edition'}, wave(), h('span',null,'TV Show Edition'), h('b',null,'2.0')), tools);
+    h('div', {class:'edition'}, wave(), h('span',null,'TV Show Edition'), h('b',null,'2.1')), tools);
   document.body.prepend(Studio.stage());
   app.before(header);
 
@@ -73,7 +170,7 @@
       'A tanár összevonhatja az azonos jelentésű válaszokat. Legalább négy érvényes válasz kell a körhöz.',
       'Az egyetlen legnagyobb, legalább kétfős csoport tagjai 1 pontot kapnak. Holtversenynél nincs pont.',
       'Ha pontosan egy játékos adott egyedi választ, hozzá kerül a lila bárány. Vele is gyűjthetsz pontot, de csak nélküle nyerhetsz.',
-      'A bárány nélküliek közül a klasszikus játékban az egyedüli éllovas nyer 8 ponttól. Az 5 vagy 10 kör végén a legtöbb ponttal közösen is nyerhettek, ha van legalább 1 pontotok.'
+      'A bárány nélküliek közül a ponthatárt elérő egyedüli éllovas nyer. A körlimitnél a legtöbb ponttal közösen is nyerhettek, legalább 1 ponttal. Kombinált játékban először a ponthatár dönt.'
     ].map(t=>h('li',null,t))));
   document.body.append(guide);
   const help = h('button',{class:'tool help',onclick:()=>guide.showModal()},icon('book'),'Játékszabály');
@@ -214,8 +311,9 @@
       preview=nextQuestion([...state.used,preview.id],cat.value);
       paint();
     }},icon('shuffle'),'Másik kérdés');
+    const stock = h('p',{class:'limitWarning'});
     const bankBox = h('div', null, h('label', { for: 'cat' }, 'Kategória'), cat,
-      h('p',{class:'note'},'Előnézet • csak a tanár látja'),prompt,shuffle);
+      h('p',{class:'note'},'Előnézet • csak a tanár látja'),prompt,shuffle,stock);
     const ownBox = h('div', null, h('label', { for: 'own' }, 'Írja be a kérdéseket, soronként egyet'), own, info);
     const go = h('button', { type: 'button' });
     const el = h('div', { class: 'card picker' }, h('label', { for: 'qsource' }, 'Kérdések forrása'), source, bankBox, ownBox, h('div', { class: 'row' }, go));
@@ -230,6 +328,10 @@
       if (preview && state.used.includes(preview.id)) preview=null;
       const isOwn = source.value === 'own', q = pick();
       if (!isOwn) {
+        const left=window.QUESTIONS.filter(x=>!state.used.includes(x.id) && (!cat.value || x.category===cat.value)).length;
+        const needed=gameLimits(state.mode).rounds-state.valid_rounds;
+        stock.textContent=!left ? 'Váltson kategóriát, vagy adjon meg saját kérdéseket.' :
+          left<needed ? 'Még '+left+' kérdés van a kategóriában '+needed+' körre. Később váltson kategóriát vagy írjon saját kérdést.' : '';
         prompt.textContent=q?.text || 'Válasszon másik kategóriát!';
         shuffle.disabled=starting || !q || !window.QUESTIONS.some(x=>x.id!==q.id && !state.used.includes(x.id) && (!cat.value || x.category===cat.value));
       }
@@ -238,7 +340,9 @@
       if (isOwn) {
         const { list, bad } = parseOwn(own.value);
         const left = list.filter(x => !state.used.includes(x.id)).length;
+        const needed = gameLimits(state.mode).rounds - state.valid_rounds;
         info.textContent = `Beírt kérdés: ${list.length} • még nem hangzott el: ${left}.` +
+          (left < needed ? ` A tervezett ${needed} körhöz további kérdés kell.` : '') +
           (q ? ` Következő: „${q.text}”` : '') +
           (bad.length ? ` Nem használható sor (3–200 karakter kell): ${bad.join(', ')}.` : '');
       }
@@ -345,7 +449,7 @@
     names.addEventListener('input', recount);
     recount();
     const forget = () => { names.value = roster = ''; store.del('eh_diakok'); recount(); };
-    const mode = h('select', { id: 'mode' }, Object.entries(MODES).map(([v, t]) => h('option', { value: v }, t)));
+    const settings = gameControl();
     const secs = h('select', { id: 'secs' }, [[45, '45 mp'], [30, '30 mp'], [60, '60 mp'], [20, '20 mp'], [0, 'időmérő nélkül']].map(([v, t]) => h('option', { value: v }, t)));
     secs.value = store.get('eh_secs') || '45';
     const make = () => {
@@ -356,9 +460,10 @@
     const create = () => {
       const r = parseNames(names.value);
       if (r.error) return toast(r.error);
+      try { settings.read(); } catch(e) { return toast(e.message); }
       roster = r.names.join('\n'); store.set('eh_diakok', roster); store.set('eh_secs', secs.value);
       engine = createEngine(() => 0);
-      const made = engine.call('eh_create_room', { p_mode: mode.value, p_seconds: Number(secs.value) });
+      const made = engine.call('eh_create_room', { p_mode: settings.read(), p_seconds: Number(secs.value) });
       for (const n of r.names) engine.call('eh_join', { p_code: made.code, p_nickname: n });
       ui = { token: made.host_token, stage: 'write', drafts: {} };
       toastBox.hidden = true;
@@ -374,8 +479,7 @@
         h('label', { for: 'count' }, 'Nevek nélkül is játszható. Hány diák? (4–40)'), count,
         h('div', { class: 'row' }, btn('Számozott diáklista készítése', make, 'secondary'))),
       card(h('h2', null, 'Beállítások'),
-        h('label', { for: 'mode' }, 'Játékhossz'), mode,
-        h('p', { class: 'note' }, 'Egész osztállyal a 10 vagy 5 körös játék ajánlott: 8 pontig játszva sok lehet a holtverseny.'),
+        settings.el,
         h('label', { for: 'secs' }, 'Gondolkodási idő'), secs,
         h('div', { class: 'row' }, btn('Játék létrehozása', create, 'big')))));
   }
@@ -556,7 +660,7 @@
     const writingNow=s.phase==='answering' && ui.stage!=='entry';
     const onAir=writingNow || ['result','finished'].includes(s.phase);
     screen(onAir?'paper':'desk');
-    const top = [];
+    const top = [gameProgress(s)];
     if (!onAir) top.push(warning());
     if (s.phase === 'answering') {
       top.push(writingNow ? writing(s) : entry(s));
@@ -580,7 +684,9 @@
         stopClock(); engine = createEngine(() => 0); ui = { token: null, stage: 'write', drafts: {} };
         store.del(KEY); selected.clear(); opened.clear(); render(); window.scrollTo(0, 0);
       }, 'secondary small')));
-    const teacher=h('div',null,panel.el);
+    const teacher=h('div',null,s.phase==='result' ? gameControl(s,args=>{
+      host('eh_host_limits',args); save(); render();
+    }) : null,panel.el);
     if(s.phase==='result') {
       const toggle=btn('Tanári előnézet megnyitása',()=>{
         teacher.hidden=!teacher.hidden;

@@ -1,4 +1,4 @@
-# Egy hullámhosszon! 2.0 – TV Show Edition
+# Egy hullámhosszon! 2.1 – Teacher Game Control
 
 ![A játék nyitóképe](docs/tv/nyitokep.jpg)
 
@@ -11,7 +11,21 @@ Két változat található a tárolóban, mindkettő ugyanazon a címen érhető
 
 ## Indítás és vetítés
 
-A **Játékszabály** gomb a nyitóképernyőn érhető el. A játékban 4–40 játékos indulhat egyénileg. A játékhossz 5 vagy 10 érvényes kör, illetve klasszikus játék 8 pontig.
+A **Játékszabály** gomb a nyitóképernyőn érhető el. A játékban 4–40 játékos indulhat egyénileg. A tanár a **Játékmód** mezőben választhat. A számok beírhatók, a + és − gombbal módosíthatók vagy a gyorsgombokkal beállíthatók. Indítás előtt az összegzés mutatja a választott célt.
+
+| Mód | Határ | Mikor ér véget? |
+|---|---|---|
+| Körszám | 1–50 érvényes kör, alapérték 10 | A megadott számú érvényes kör után. A bárány nélküliek között a legtöbb pozitív ponttal közösen is lehet nyerni. |
+| Pontszám | 1–30 pont, alapérték 8 | Ha a bárány nélküliek között egyetlen éllovas van, aki elérte a határt. Holtversenynél a játék folytatódik. |
+| Körszám vagy pontszám | Mindkét határ aktív | Az első teljesülő feltétel dönt. Ha egyszerre teljesülnek, a ponthatár az első. |
+
+Az első indításkor a klasszikus 8 pontos beállítás jelenik meg. A böngésző megjegyzi az utolsó érvényes beállítást. Ha a ponthatár nagyobb a körszámnál, a játék elindulhat, de a körlimit fog dönteni.
+
+**Két kör között** az eredmény után nyissa meg a **Játékhossz módosítása** részt. Tanteremben ez a **Tanári előnézet megnyitása** alatt található. Az új körszám legyen nagyobb a már teljesített érvényes körök számánál. A ponthatárt csak az aktív játékosok legmagasabb pontszáma fölé lehet csökkenteni, a bárány gazdáját is beleszámítva. Nyomja meg a **Határok mentése** gombot. A mód, a pontok és a bárány gazdája megmarad.
+
+A kérdés sorszáma az átugrott vagy érvénytelen kérdéseket is tartalmazza. A haladási sáv válaszadás és moderálás alatt az éppen játszott kör helyét mutatja. Érvénytelenítés után a teljesített körök száma nem nő. Ha kevés a kérdés, váltson kategóriát vagy adjon meg saját kérdéseket.
+
+[Képernyőképek, tesztjelentés és korlátok](docs/control/README.md)
 
 **Papírral** nyissa meg a `tanterem/egy-hullamhosszon-tantermi.html` fájlt vagy válassza a főoldalon a **Tantermi játék** gombot. A letöltött fájl tartalmazza a grafikát, a betűket, a motort és a 349 kérdést. Fájlba mentve, internet nélkül is játszható. A telefonos gomb az internetes kiadásban jelenik meg.
 
@@ -27,11 +41,23 @@ A **Játékszabály** gomb a nyitóképernyőn érhető el. A játékban 4–40 
 
 **Mentés.** A tantermi játék, a névsor és a saját kérdések az adott böngésző tárhelyét használják. A frissítés utáni visszaállításhoz engedélyezni kell a helyi tárolást. A mobilos válaszpiszkozat az adott lapon, játékosonként és körönként külön tárolódik a munkamenetben. A szerver csak küldéskor kapja meg.
 
-## Frissítés 2.0-ra
+## Frissítés 2.0-ról 2.1-re
 
-1. A meglévő Supabase-projekt SQL Editorában futtassa a `supabase/setup.sql` **`create or replace function public.eh_display_state`** kezdetű blokkját a hozzá tartozó `end $$;` sorral együtt. A függvény `winner_score` mezője az azonos pontszámú győztesek közös pontértékét adja vissza. A régi függvénnyel is megjelennek a nevek, de a külön kivetítőn hiányzik a győztes pontszáma. A táblák, a jogosultságok és a jelmondat változatlanok.
-2. A meglévő statikus telepítésben a `public/` tartalmát egyben frissítse. A tantermi kiadáshoz önmagában elegendő az új HTML-fájl.
-3. Óra előtt próbáljon ki egy szobát QR-kódos csatlakozással és egy próbakörrel. A próbaszobát utána törölje.
+A tantermi játék önmagában frissíthető a `tanterem/egy-hullamhosszon-tantermi.html` fájllal. A telefonos változatot az alábbi sorrendben frissítse. A migráció nem fut le a weboldal telepítésével.
+
+1. A meglévő játék Supabase-projektjében ellenőrizze a projektazonosítót és a mentést. Válasszon órán kívüli időpontot, mert a táblakorlát cseréje rövid időre zárolja a szobákat. Először elkülönített tesztkörnyezetben próbálja ki a frissítést.
+2. A **SQL Editor → New query** ablakba másolja be a [teljes migrációt](supabase/teacher-control-2.1.sql) a `begin;` és a `commit;` sorral együtt. Projektgazdai jogosultsággal egyben futtassa. Hiba esetén ne telepítse a klienst. Ha a tranzakció nyitva maradt, ugyanabban a munkamenetben futtassa a `rollback;` utasítást. A hiba javítása után az egész migráció újrafuttatható.
+3. Ellenőrizze a telepítést a következő lekérdezéssel. A három eredmény rendre `{0,8}`, `{15,8}` és a függvény aláírása legyen. A migráció a PostgREST sémafrissítését is kéri.
+
+```sql
+select hh.limits('classic'), hh.limits('c15-8'),
+       to_regprocedure('public.eh_host_limits(uuid,integer,text,text)');
+```
+
+4. Frissítse együtt a `public/` állományait, beleértve a `telefon/limits.js` fájlt is. Töltse újra a korábban nyitva hagyott lapokat. Egy próbaszobában indítson kombinált játékot négy játékossal, majd az első eredmény után változtasson határt és ellenőrizze a kivetítőt.
+5. Új telepítésnél a frissített `supabase/setup.sql` már tartalmazza a változásokat. A meglévő 2.0-s telepítés frissítéséhez elég a külön migráció. A régi jelmondatot nem kell újra beállítani.
+
+A migráció nem töröl és nem ír át játéksorokat. A `classic`, `r5` és `r10` változatlanul olvasható. A `mode` mezőben például `r15` 15 kört, `p12` 12 pontot, `c15-8` 15 kört vagy 8 pontot jelöl. A tanári RPC zárolja a szobasort, és ellenőrzi a tokent, a fázist, a fordulót és a korábbi beállítást. Versengő módosításkor a régi állapotból küldött kérés hibát kap. Frissítse a nézetet, és ellenőrizze az aktuális értékeket.
 
 ## Fejlesztés
 
@@ -102,9 +128,8 @@ Helyi fájlként (dupla kattintással) megnyitva a diákok telefonja nem éri el
 ## Szabályok ebben a változatban
 - Pont: az **egyetlen** legnagyobb, legalább 2 fős csoport tagjai +1.
 - Lila bárány: ha **pontosan egy** egyedi válasz van, a szerzőjéhez kerül; különben nem mozdul.
-- Sorrend: 1. pont, 2. bárány, 3. győzelem. Aki leadja a bárányt és legalább 8 pontja van, azonnal nyerhet.
-- Klasszikus mód: a bárány nélküliek közül az egyedüli, legalább 8 pontos éllovas nyer.
-- 5 / 10 körös mód (saját kiegészítés): bárány nélküli legtöbb (0-nál több) pont; holtversenynél közös győzelem.
+- Először a pontokat írjuk jóvá, utána a bárány gazdája változhat, végül ellenőrizzük a győzelmet. A bárányt leadó játékos már ebben a körben nyerhet.
+- A ponthatár és a körlimit szabályait az [indítási táblázat](#indítás-és-vetítés) tartalmazza.
 - 4-nél kevesebb érvényes válasz: nincs pont, a bárány nem mozdul, a kör nem számít.
 - Elrejtett válasz: nem számít a létszámba, bárányt sem ér.
 - Eltávolított báránygazda esetén a bárány gazdátlan lesz.

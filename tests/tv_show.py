@@ -74,7 +74,7 @@ def run(browser, api, n):
     teacher.on('pageerror', lambda e: errors.append(str(e)))
     teacher.goto(URL+'#tanar')
     teacher.fill('#pw', 'teszt-jelmondat-123')
-    teacher.select_option('#mode', 'r5')
+    teacher.select_option('#mode', 'rounds'); teacher.fill('#rounds', '5')
     teacher.select_option('#secs', '60')
     teacher.get_by_text('Új szoba').click()
     code = teacher.locator('.code').inner_text()

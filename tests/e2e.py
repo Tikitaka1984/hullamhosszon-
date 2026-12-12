@@ -12,7 +12,7 @@ with sync_playwright() as p:
         pg.on('dialog', lambda d: d.accept())
         return pg
     t = page(1000, 900); t.goto(URL + '#tanar')
-    t.fill('#pw', 'teszt-jelmondat-123'); t.select_option('#mode', 'r5'); t.select_option('#secs', '60')
+    t.fill('#pw', 'teszt-jelmondat-123'); t.select_option('#mode', 'rounds'); t.fill('#rounds', '5'); t.select_option('#secs', '60')
     t.click('text=Új szoba'); code = t.locator('.code').inner_text()
     with t.context.expect_page() as ev: t.click('text=Kivetítő megnyitása')
     d = ev.value; d.set_viewport_size({'width': 1366, 'height': 768}); d.on('pageerror', lambda e: errors.append(str(e)))

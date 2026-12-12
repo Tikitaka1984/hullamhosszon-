@@ -1,5 +1,6 @@
 /* Demó-motor: a supabase/setup.sql szabályainak memóriában futó másolata. Nincs hálózat, nincs tárolás. */
 function createEngine(now = () => Date.now()) {
+  const limits = typeof module !== 'undefined' ? require('../web/limits.js') : gameLimits;
   const rooms = [];
   let seq = 0;
   const fail = (m) => { throw new Error(m); };
@@ -27,8 +28,22 @@ function createEngine(now = () => Date.now()) {
   const moderable = (r, round) => { if (r.round !== round || phaseOf(r) !== 'review') fail('Most nem moderálható.'); };
   const showGroups = (r, ph) => (ph === 'result' || ph === 'finished') && r.result && r.result.status !== 'skipped' ? publicGroups(r) : [];
 
+  const lead = r => Math.max(0, ...active(r).map(p => p.score));
+  const progress = r => ({ mode: r.mode, valid_rounds: r.valid, leader_score: lead(r) });
   const api = {
+    eh_host_limits({ p_token, p_round, p_previous, p_mode }) {
+      const r = hostRoom(p_token);
+      if (r.phase !== 'result' || r.round !== p_round || r.mode !== p_previous)
+        fail('A játék állapota megváltozott. Csak két kör között lehet módosítani.');
+      const current = limits(r.mode), next = limits(p_mode);
+      if (!!current.rounds !== !!next.rounds || !!current.points !== !!next.points)
+        fail('Játék közben a mód nem változhat.');
+      if (next.rounds && next.rounds <= r.valid) fail('A körszám legyen nagyobb a teljesített körök számánál.');
+      if (next.points < current.points && next.points <= lead(r)) fail('Az új ponthatár legyen nagyobb az éllovas pontszámánál.');
+      r.mode = p_mode;
+    },
     eh_create_room({ p_mode, p_seconds }) {
+      limits(p_mode);
       const abc = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
       const r = { code: Array.from({ length: 6 }, () => abc[Math.floor(Math.random() * 32)]).join(''), host: uid(), display: uid(),
         phase: 'lobby', mode: p_mode, seconds: p_seconds, round: 0, valid: 0, question: null, used: [], deadline: 0,
@@ -38,7 +53,7 @@ function createEngine(now = () => Date.now()) {
     },
     eh_host_state({ p_token }) {
       const r = hostRoom(p_token), ph = phaseOf(r);
-      return { code: r.code, display_token: r.display, phase: ph, mode: r.mode, round: r.round, valid_rounds: r.valid,
+      return { code: r.code, display_token: r.display, phase: ph, ...progress(r), round: r.round,
         question: r.question, used: r.used, result: r.result, end_reason: r.endReason, remaining: remaining(r), winners: winnerNames(r),
         players: active(r).sort((a, b) => b.score - a.score || a.seq - b.seq).map(p => ({ id: p.id, nickname: p.nickname, score: p.score,
           sheep: p.id === r.sheep, answered: r.answers.some(a => a.player === p.id && a.round === r.round) })),
@@ -81,6 +96,8 @@ function createEngine(now = () => Date.now()) {
     eh_host_approve({ p_token, p_round }) {
       const r = hostRoom(p_token);
       if (r.round !== p_round || phaseOf(r) !== 'review') return;
+      const { rounds, points } = limits(r.mode);
+      let reason = null;
       let sheep = r.sheep, valid = r.valid, moved = false, done = false, winners = [];
       const groups = [...groupBy(current(r).filter(a => !a.hidden)).values()];
       const count = groups.reduce((n, l) => n + l.length, 0);
@@ -93,14 +110,16 @@ function createEngine(now = () => Date.now()) {
         if (singles.length === 1) { const n = singles[0][0].player; moved = n !== sheep; sheep = n; }
         const eligible = (min) => active(r).filter(p => p.id !== sheep && p.score >= min);
         const best = (list) => { const m = Math.max(...list.map(p => p.score)); return list.filter(p => p.score === m).map(p => p.id); };
-        if (r.mode === 'classic') {
-          const c = eligible(8);
-          if (c.length) { const w = best(c); if (w.length === 1) { winners = w; done = true; } }
-        } else if (valid >= (r.mode === 'r5' ? 5 : 10)) {
+        if (points) {
+          const c = eligible(points);
+          if (c.length) { const w = best(c); if (w.length === 1) { winners = w; done = true; reason = 'points'; } }
+        }
+        if (!done && rounds && valid >= rounds) {
+          reason = 'rounds';
           done = true; const c = eligible(1); winners = c.length ? best(c) : [];
         }
       }
-      Object.assign(r, { phase: done ? 'finished' : 'result', endReason: done ? 'rules' : null, valid, sheep, winners,
+      Object.assign(r, { phase: done ? 'finished' : 'result', endReason: reason, valid, sheep, winners,
         result: { status: count >= 4 ? 'scored' : 'invalid', sheep_moved: moved } });
     },
     eh_host_kick({ p_token, p_player }) {
@@ -143,12 +162,12 @@ function createEngine(now = () => Date.now()) {
       if ((ph === 'result' || ph === 'finished') && a && r.result && r.result.status !== 'skipped') {
         mine = a.hidden ? { hidden: true } : { hidden: false, count: current(r).filter(x => x.group === a.group && !x.hidden).length, point: a.awarded };
       }
-      return { nickname: p.nickname, score: p.score, sheep: p.id === r.sheep, sheep_holder: sheepHolder(r), phase: ph, round: r.round, question: r.question, result: r.result,
+      return { mode: r.mode, valid_rounds: r.valid, nickname: p.nickname, score: p.score, sheep: p.id === r.sheep, sheep_holder: sheepHolder(r), phase: ph, round: r.round, question: r.question, result: r.result,
         remaining: remaining(r), my_answer: a ? a.body : null, mine, end_reason: r.endReason, winners: winnerNames(r), won: r.winners.includes(p.id) };
     },
     eh_display_state({ p_token }) {
       const r = rooms.find(x => x.display === p_token) || fail('NINCS_SZOBA'), ph = phaseOf(r);
-      return { code: r.code, phase: ph, round: r.round, question: r.question, result: r.result, end_reason: r.endReason, winners: winnerNames(r),
+      return { ...progress(r), code: r.code, phase: ph, round: r.round, question: r.question, result: r.result, end_reason: r.endReason, winners: winnerNames(r),
         winner_score: r.players.find(p => r.winners.includes(p.id))?.score ?? null,
         sheep_holder: sheepHolder(r),
         remaining: remaining(r), player_count: active(r).length, nicknames: ph === 'lobby' ? active(r).map(p => p.nickname) : [],

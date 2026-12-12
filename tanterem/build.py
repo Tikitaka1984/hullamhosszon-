@@ -25,13 +25,13 @@ for font in (root/'web/fonts').glob('*.woff2'):
     css = css.replace('fonts/'+font.name,'data:font/woff2;base64,'+base64.b64encode(font.read_bytes()).decode())
 css += '/* '+rd('web/fonts/OFL.txt')+' */'
 safe = lambda s: s.replace('</script', '<\\/script')
-scripts = [rd('web/studio.js'), rd('demo/engine.js'), rd('web/questions.js'), app]
+scripts = [rd('web/studio.js'), rd('web/limits.js'), rd('demo/engine.js'), rd('web/questions.js'), app]
 html = '''<!DOCTYPE html>
 <html lang="hu">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Egy hullámhosszon! 2.0 – TV Show Edition</title>
+<title>Egy hullámhosszon! 2.1 – Teacher Game Control</title>
 <style>
 ''' + css + '''</style>
 </head>

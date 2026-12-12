@@ -83,7 +83,7 @@
     names.addEventListener('input', recount);
     recount();
     const forget = () => { names.value = roster = ''; store.del('eh_diakok'); recount(); };
-    const mode = h('select', { id: 'mode' }, Object.entries(MODES).map(([v, t]) => h('option', { value: v }, t)));
+    const settings = gameControl();
     const secs = h('select', { id: 'secs' }, [[45, '45 mp'], [30, '30 mp'], [60, '60 mp'], [20, '20 mp'], [0, 'időmérő nélkül']].map(([v, t]) => h('option', { value: v }, t)));
     secs.value = store.get('eh_secs') || '45';
     const make = () => {
@@ -94,9 +94,10 @@
     const create = () => {
       const r = parseNames(names.value);
       if (r.error) return toast(r.error);
+      try { settings.read(); } catch(e) { return toast(e.message); }
       roster = r.names.join('\n'); store.set('eh_diakok', roster); store.set('eh_secs', secs.value);
       engine = createEngine(() => 0);
-      const made = engine.call('eh_create_room', { p_mode: mode.value, p_seconds: Number(secs.value) });
+      const made = engine.call('eh_create_room', { p_mode: settings.read(), p_seconds: Number(secs.value) });
       for (const n of r.names) engine.call('eh_join', { p_code: made.code, p_nickname: n });
       ui = { token: made.host_token, stage: 'write', drafts: {} };
       toastBox.hidden = true;
@@ -112,8 +113,7 @@
         h('label', { for: 'count' }, 'Nevek nélkül is játszható. Hány diák? (4–40)'), count,
         h('div', { class: 'row' }, btn('Számozott diáklista készítése', make, 'secondary'))),
       card(h('h2', null, 'Beállítások'),
-        h('label', { for: 'mode' }, 'Játékhossz'), mode,
-        h('p', { class: 'note' }, 'Egész osztállyal a 10 vagy 5 körös játék ajánlott: 8 pontig játszva sok lehet a holtverseny.'),
+        settings.el,
         h('label', { for: 'secs' }, 'Gondolkodási idő'), secs,
         h('div', { class: 'row' }, btn('Játék létrehozása', create, 'big')))));
   }
@@ -254,7 +254,7 @@
     const writingNow=s.phase==='answering' && ui.stage!=='entry';
     const onAir=writingNow || ['result','finished'].includes(s.phase);
     screen(onAir?'paper':'desk');
-    const top = [];
+    const top = [gameProgress(s)];
     if (!onAir) top.push(warning());
     if (s.phase === 'answering') {
       top.push(writingNow ? writing(s) : entry(s));
@@ -278,7 +278,9 @@
         stopClock(); engine = createEngine(() => 0); ui = { token: null, stage: 'write', drafts: {} };
         store.del(KEY); selected.clear(); opened.clear(); render(); window.scrollTo(0, 0);
       }, 'secondary small')));
-    const teacher=h('div',null,panel.el);
+    const teacher=h('div',null,s.phase==='result' ? gameControl(s,args=>{
+      host('eh_host_limits',args); save(); render();
+    }) : null,panel.el);
     if(s.phase==='result') {
       const toggle=btn('Tanári előnézet megnyitása',()=>{
         teacher.hidden=!teacher.hidden;
