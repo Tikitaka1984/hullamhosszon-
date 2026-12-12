@@ -66,7 +66,7 @@ with sync_playwright() as p:
         f.locator('#count').fill('6'); f.get_by_role('button', name='Számozott diáklista készítése').click()
         f.get_by_role('button', name='Játék létrehozása').click()
         expect(f.locator('table tr')).to_have_count(6); shot('02-varo')
-        assert f.locator('#cat option').count() == 24
+        assert f.locator('#cat option').count() == 19
         start_round(f); expect(f.locator('.question')).to_be_visible(); q1 = f.locator('.question').inner_text()
         f.get_by_role('button', name='Visszaszámlálás indítása').click(); pg.wait_for_timeout(1300)
         assert f.locator('[data-clock] span').inner_text() in ('44 mp', '43 mp'); shot('03-iras')

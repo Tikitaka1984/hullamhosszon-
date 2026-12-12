@@ -13,7 +13,13 @@ Két változat található a tárolóban, mindkettő ugyanazon a címen érhető
 
 A **Játékszabály** gomb a nyitóképernyőn érhető el. A játékban 4–40 játékos indulhat egyénileg. A játékhossz 5 vagy 10 érvényes kör, illetve klasszikus játék 8 pontig.
 
-**Papírral** nyissa meg a `tanterem/egy-hullamhosszon-tantermi.html` fájlt vagy válassza a főoldalon a **Tantermi játék** gombot. A letöltött fájl tartalmazza a grafikát, a betűket, a motort és a 349 kérdést. Fájlba mentve, internet nélkül is játszható. A telefonos gomb az internetes kiadásban jelenik meg.
+**Kérdésbank 2.0.** Az általános sorsolás 430 kérdésből választ. A Harry Potter, a Marvel, a Karácsony és az Évszakok és ünnepek kategóriát külön kell kiválasztani. Új játék vagy az oldal újratöltése után ezeket a témákat ismét válassza ki. A többi érvényes kategóriát a böngésző megjegyezheti.
+
+A választós feladatoknál csak a betűt írják a játékosok, a számosaknál csak az egész számot, mértékegység nélkül. A szabad válaszoknál elég egy szó vagy rövid kifejezés. A cél a leggyakoribb válasz eltalálása.
+
+[Kategóriák és szerkesztési döntések](docs/question-bank.md) · [Kérdésenkénti audit (CSV)](docs/question-audit.csv) · [Tesztjelentés](docs/question-tests.md)
+
+**Papírral** nyissa meg a `tanterem/egy-hullamhosszon-tantermi.html` fájlt vagy válassza a főoldalon a **Tantermi játék** gombot. A letöltött fájl tartalmazza a grafikát, a betűket, a motort és az 500 kérdést. Fájlba mentve, internet nélkül is játszható. A telefonos gomb az internetes kiadásban jelenik meg.
 
 1. Adjon meg egy névsort, vagy készítsen számozott listát. Takarja el a kivetítést a névsor, az előnézet és a moderálás idejére.
 2. Válasszon kategóriát, ha szükséges, a **Másik kérdés** gombbal válasszon újat. A **Játék indítása** az előnézetben látható kérdést indítja. Saját kérdéseknél a megadott sorrend érvényes.
@@ -64,7 +70,7 @@ Diákregisztráció nincs. A pontozás a szerveren (adatbázisban) fut.
 |---|---|
 | `web/` | A weboldal (ezt kell közzétenni; fordítás nem kell) |
 | `web/config.js` | **Itt kell megadni** a két nyilvános Supabase-adatot |
-| `web/questions.js` | 349 kérdés 23 kategóriában, szabadon szerkeszthető |
+| `web/questions.js` | 500 kérdés 18 kategóriában, szabadon szerkeszthető |
 | `supabase/setup.sql` | Adatbázis és játékszabályok |
 | `tests/` | Automatikus tesztek (a játékhoz nem szükségesek) |
 

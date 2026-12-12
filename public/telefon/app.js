@@ -365,8 +365,13 @@
   const baseUrl = () => location.origin + location.pathname;
 
   function nextQuestion(used, category) {
-    const pool = window.QUESTIONS.filter(q => !used.includes(q.id) && (!category || q.category === category));
+    const pool = window.QUESTIONS.filter(q => !used.includes(q.id) && matchesCategory(q, category));
     return pool[Math.floor(Math.random() * pool.length)];
+  }
+
+  const themed = new Set(['Harry Potter', 'Marvel', 'Karácsony', 'Évszakok és ünnepek']);
+  function matchesCategory(q, category) {
+    return category ? q.category === category : !themed.has(q.category);
   }
 
   // Saját kérdések: soronként egy. Az azonosító a szövegből képződik, így az elhangzott kérdés nem ismétlődik.
@@ -389,9 +394,10 @@
     const source = h('select', { id: 'qsource' },
       h('option', { value: 'bank' }, 'Beépített kérdésbank'), h('option', { value: 'own' }, 'Saját kérdések'));
     source.value = store.get('eh_source') === 'own' ? 'own' : 'bank';
-    const cat = h('select', { id: 'cat' }, h('option', { value: '' }, 'Minden kategória (véletlenszerű)'),
+    const cat = h('select', { id: 'cat' }, h('option', { value: '' }, 'Általános (különkiadások nélkül)'),
       [...new Set(window.QUESTIONS.map(q => q.category))].map(c => h('option', { value: c }, c)));
-    cat.value = store.get('eh_cat') || '';
+    const saved = store.get('eh_cat');
+    cat.value = !themed.has(saved) && window.QUESTIONS.some(q => q.category === saved) ? saved : '';
     const own = h('textarea', { id: 'own', rows: '6', placeholder: 'Mi a legjobb dolog a nagyszünetben?\nMelyik tantárgyból lenne a legjobb egy kirándulás?' });
     own.value = store.get('eh_own') || '';
     const info = h('p', { class: 'note' });
@@ -417,7 +423,7 @@
       const isOwn = source.value === 'own', q = pick();
       if (!isOwn) {
         prompt.textContent=q?.text || 'Válasszon másik kategóriát!';
-        shuffle.disabled=starting || !q || !window.QUESTIONS.some(x=>x.id!==q.id && !state.used.includes(x.id) && (!cat.value || x.category===cat.value));
+        shuffle.disabled=starting || !q || !window.QUESTIONS.some(x=>x.id!==q.id && !state.used.includes(x.id) && matchesCategory(x, cat.value));
       }
       bankBox.hidden = isOwn;
       ownBox.hidden = !isOwn;

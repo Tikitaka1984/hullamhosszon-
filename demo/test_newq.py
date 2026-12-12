@@ -11,7 +11,7 @@ with sync_playwright() as p:
     f = pg.frame_locator('iframe'); f.get_by_role('button', name='Új szoba').click()
     expect(f.get_by_text('Játékosok (6)')).to_be_visible(timeout=10000)
     first = True
-    for cat in ['Választós (A, B vagy C)', 'Írj egy példát', 'Hány? (számmal)']:
+    for cat in ['Választós – A, B vagy C', 'Gyors asszociációk', 'Számos kérdések']:
         for _ in range(3):
             f.locator('#cat').select_option(cat)
             f.get_by_role('button', name='Játék indítása' if first else 'Következő kérdés').click(); first = False
